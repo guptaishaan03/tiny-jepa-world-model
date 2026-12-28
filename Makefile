@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray
 
 install:
 	pip install -r requirements.txt
@@ -34,6 +34,12 @@ train-v4:
 # protocol on the v4 model. Writes results/v4_results.json.
 evaluate-v4:
 	python -m src.evaluate_v4
+
+# X-ray: embedding diagnostic (probes, per-dim drift, ablation) on the
+# v2 and v4 checkpoints. No training. Writes results/xray_results.json
+# and results/xray_per_dim.csv.
+xray:
+	python -m src.xray
 
 all: train evaluate
 

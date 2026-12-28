@@ -172,11 +172,43 @@ eight. Full method, tables and caveats: [REPORT.md](REPORT.md) §10.
 Committed results: `results/v4_results.json` (reproduce:
 `make train-v4 && make evaluate-v4`).
 
+## X-ray: what's actually written on the note's 64 lines?
+
+Before trying to beat the v2/v4 trade-off by *trimming* the embedding
+note, we X-rayed it (linear probes against the simulator's true
+position/velocity, per-dimension rollout drift, and a direct
+cut-the-lines ablation test; REPORT.md §11, reproduce: `make xray`).
+Busboy version: the note has 64 lines. Which lines are the address,
+which are the direction, which are blank?
+
+- **No blank lines.** Every one of the 64 numbers is active (std
+  ≈ 1) in both models — there are no junk lines waiting to be cut.
+- **The address is on the note, clearly:** position reads out of a
+  single frame's note at R² 0.98–1.00. **The direction is on the
+  note too:** velocity reads out of the *difference* of two notes
+  at R² 0.58–0.86. But both are written as chords, not single
+  lines — spread over dozens of numbers in combination.
+- **The lines that drift most are mostly not the physics lines**
+  (importance-vs-drift correlation is *negative*, −0.64…−0.14) —
+  but drift is a thin layer over *all* the lines, not a junk
+  corner: the 10 worst lines hold only ~22% of the 8-step drift.
+- **Cutting lines fails, even the "junk" ones:** ablating the 8
+  least important numbers (no retraining) *doubled* 4-step drift
+  (0.259 → 0.511) and cut reversal detection 0.91 → 0.75. The
+  predictor reads combinations; a low-importance line is not an
+  unused line.
+- **Verdict:** trimming is not the way out. What the X-ray supports
+  is a **split note** — separate lines for the sharp facts
+  (position/direction, trained v2's way) and for the steady
+  imagination (trained v4's way), so the two jobs stop fighting
+  over the same 64 lines — with a gentle-dose rollout sweep as the
+  cheap companion experiment.
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 39 tests
+make test                         # 45 tests
 make train                        # v1: ~70 s on CPU -> artifacts/model.pt
 make evaluate                     # v1: -> artifacts/results.json
 make train-v2                     # v2: -> artifacts/v2/model.pt
@@ -184,6 +216,7 @@ make evaluate-v2                  # v2: -> artifacts/v2/results.json
 make evaluate-v3                  # v3 rollout on the v2 model -> results/v3_results.json
 make train-v4                     # v4: rollout training -> artifacts/v4/
 make evaluate-v4                  # v4 rollout + one-step eval -> results/v4_results.json
+make xray                         # embedding X-ray (probes/drift/ablation) -> results/xray_results.json
 ```
 
 Or step by step: `python -m src.train`, then `python -m src.evaluate`
@@ -233,6 +266,7 @@ src/train.py      train on possible sequences only
 src/evaluate.py   validation-thresholded held-out evaluation
 src/evaluate_rollout.py  v3 multi-step rollout evaluation (drift + detection)
 src/evaluate_v4.py       v4 evaluation: v3 rollout protocols + v2 one-step protocol
+src/xray.py              embedding X-ray: linear probes, per-dim drift, ablation
 tests/            physics sanity, model shapes, metric correctness
 docs/RESEARCH.md  approaches considered and why this one won
 REPORT.md         the full report: method, results, weaknesses, roadmap
