@@ -147,8 +147,9 @@ is a 32×32 ball in a box.
 
 ## 7. Roadmap
 
-1. **Two-frame (velocity-aware) context** for the encoder/predictor —
-   targeted directly at the reversal failure measured above.
+1. ~~**Two-frame (velocity-aware) context** for the encoder/predictor —
+   targeted directly at the reversal failure measured above.~~
+   **Done — see §8 (v2). Reversal detection 0.22 → 0.91.**
 2. **Action-conditioned predictor**: give the predictor an action
    ("nudge left") and train it to predict the resulting embedding — the
    step from world model to *planning*, as in V-JEPA 2-AC.
@@ -161,3 +162,127 @@ is a 32×32 ball in a box.
 5. **Probe the embedding**: train linear probes on the frozen embedding for
    position/velocity to verify the summary holds physics variables, not
    pixel residue.
+
+## 8. v2 — two-frame (velocity-aware) context (Dec 28, 2026)
+
+### 8.1 The diagnosis v2 was built to test
+
+v1's reversal failure (§5) had a precise cause. The v1 predictor receives
+one embedding, z_t. A single frame encodes where the ball *is*; it cannot
+encode where the ball is *going*, because velocity is a relation between
+two positions at two times. At a reversal the ball's velocity flips sign
+mid-air, and the very next position is wrong by ~2·|v| relative to *either*
+continuation a position-only predictor could expect — but since the
+predictor never knew the direction of travel, its expected next position
+was already an average over directions, and the reversal error hid inside
+that averaging. The hypothesis: give the predictor two consecutive
+embeddings and reversal becomes detectable, because velocity is then
+observable as their difference. A data-level sanity check backs the
+mechanism: in reversal clips, the x-displacement *out of* the event frame
+has the opposite sign to the displacement *into* it in 20/20 sampled
+generations (pinned as a test for 10 fixed seeds in
+`tests/test_model_v2.py`).
+
+### 8.2 Design choice
+
+Three context options were considered (full table: docs/RESEARCH.md,
+items 14–16): **(a) concatenate the last two embeddings as the predictor
+input** — chosen; (b) channel-stack two frames and encode the pair —
+rejected, it changes the encoder so the v2 embedding is no longer the v1
+embedding and the comparison stops being controlled; (c) a recurrent
+(GRU) predictor — rejected as far more machinery than the measured
+failure justifies.
+
+Why (a) is the right minimal change, in one paragraph: velocity is,
+to first order, the difference of two consecutive position summaries,
+and an MLP fed a concatenation [z_{t-1}, z_t] can compute differences
+directly in its first layer — so the simplest architecture that makes
+velocity *representable* is exactly this one. It leaves the per-frame
+encoder, the world, the loss form, and the anti-collapse guards
+untouched; the only parameter change is the predictor's first layer
+widening from 64→128 inputs (+8,192 parameters, 195,968 → 204,160);
+and because the code path is shared (`JEPA(context=1)` vs
+`JEPA(context=2)`), v1 remains reproducible through the same code —
+verified after the refactor by re-running v1 evaluation, which
+reproduced its published numbers exactly (AUC 0.893/0.915, reversal
+0.22/0.19).
+
+### 8.3 Method — identical protocol to v1
+
+Training: 512 possible clips (seed base 1000), 30 epochs, batch 64,
+Adam lr 2e-3, fixed seed 0 — the v1 recipe, unchanged. Validation:
+64 possible + 64 impossible (seed base 2000); test: 128 possible +
+128 impossible, 32 per type (seed base 3000); all seeds disjoint from
+training and identical to v1's splits, so v1 and v2 are scored on
+literally the same held-out clips. Thresholds chosen on validation
+only, per scorer, exactly as in v1. Metric definitions unchanged (AUC
+from scratch; detection rate at the validation threshold). One
+accounting note: with context=2 each clip contributes 14 predictions
+instead of 15 (the first two frames are context and are never
+predicted); surprise is the mean/max over those predictions, the same
+definition applied to a slightly shorter list. Baselines re-run under
+v2: the untrained baseline is a random-weights `JEPA(context=2)`
+(seed 999, as in v1), and the pixel baseline is architecture-free, so
+its numbers are identical to v1's by construction (AUC 0.457 —
+verified in the v2 run). Training wall time **61.2 s** on the same
+CPU; prediction loss 0.584 → 0.022 (v1: 0.634 → 0.175 — the two-frame
+predictor also fits *possible* physics far better, which is itself
+evidence the v1 predictor was direction-blind on normal clips too).
+Evaluation wall time 2.5 s. Tests: **26 passed** (19 v1 + 7 new v2
+tests covering context-window shapes, v2 surprise accounting, the
+reversal-displacement fact, and a v2 tiny-training run).
+
+### 8.4 Results — v1 vs v2 (held-out test, same clips)
+
+| Scorer | AUC v1 | AUC v2 | Accuracy v1 → v2 | False alarms v1 → v2 |
+|---|---|---|---|---|
+| Trained JEPA — mean surprise (primary) | 0.893 | **0.986** | 0.789 → 0.949 | 0.086 → 0.023 |
+| Trained JEPA — max surprise (secondary) | 0.915 | **0.997** | 0.855 → 0.957 | 0.031 → 0.000 |
+| Untrained JEPA (own context, random weights) | 0.467 | 0.515 | 0.488 → 0.512 | 0.273 → 0.664 |
+| Pixel baseline | 0.457 | 0.457 | 0.527 → 0.527 | 0.023 → 0.023 |
+
+Per-type detection at the validation-chosen threshold:
+
+| Impossible type | Mean v1 → v2 | Max v1 → v2 |
+|---|---|---|
+| **reversal** | **0.22 → 0.91** | **0.19 → 0.88** |
+| teleport | 0.47 → 0.78 | 0.78 → 0.78 |
+| vanish | 0.97 → 1.00 | 1.00 → 1.00 |
+| pass_through | 1.00 → 1.00 | 1.00 → 1.00 |
+
+Overall impossible detection (mean scorer): 0.664 → 0.922.
+
+### 8.5 Honest caveats
+
+- **The headline worked, and it was not cherry-picked.** One design,
+  one training run, the v1 seed and the v1 splits. No seed search, no
+  threshold tuning on test; the threshold came from validation only
+  (where the v2 mean/max scorers in fact separated the split perfectly,
+  validation accuracy 1.000 — reported here rather than hidden, and a
+  reason to trust the *test* numbers, which are merely excellent, over
+  any "perfect" reading).
+- **The untrained v2 baseline looks odd and is reported as-is.** Its
+  AUC is at chance (0.515), but at its validation-chosen threshold it
+  flags 68.8% of impossible clips *and* 66.4% of possible ones — a
+  random model whose scores are compressed into a narrow band can have
+  a threshold that fires on almost everything. Detection rate without
+  the false-alarm rate next to it would be a lie; both are in the
+  table.
+- **Teleport under the mean scorer (0.78) is now the weakest type.**
+  Expected, and for the v1 reason: one bad transition diluted over 14
+  predictions. The max scorer does not fix teleport either (0.78)
+  because a teleport's single-transition error is now comparable to
+  normal fast-motion errors under the much sharper v2 predictor.
+- **Ceiling caveats from §5 still apply in full.** One ball, noiseless,
+  synthetic. v2 shows the *mechanism* — observable velocity turns an
+  in-principle-invisible event into a detectable one — in a toy world.
+  It says nothing quantitative about real video.
+- **What v2 does not do:** plan, act, or use language. The roadmap's
+  next items (action-conditioned prediction, planning demo) are
+  unchanged and still open.
+
+Artifacts: v1 in `artifacts/v1/` (copied from the original
+`artifacts/` before any v2 run; the originals also remain in
+`artifacts/`), v2 in `artifacts/v2/`. Committed, labelled result
+files: `results/v1_results.json`, `results/v2_results.json` (plus
+both train logs). Reproduce v2 with `make train-v2 && make evaluate-v2`.

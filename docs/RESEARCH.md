@@ -38,6 +38,18 @@ shape, and evaluation design.
 |---|----------|---------|
 | 13 | **Surprise scoring, threshold-free AUC + accuracy at a validation-chosen threshold** | **WINNER.** Surprise = prediction error; impossible events should surprise a model that only ever saw possible physics. AUC needs no threshold; the accuracy threshold is chosen on a *separate validation split* so the test set is never tuned on. A supervised "impossible classifier" was rejected outright: training on the impossible types would leak the test and inflate the numbers. |
 
+## v2 addendum — how to give the predictor velocity (Dec 28, 2026)
+
+v1's measured failure was reversal (detection 0.19–0.22): a single frame
+shows position but not direction. Three ways to give the predictor a
+two-frame, velocity-aware context were considered:
+
+| # | Approach | Verdict |
+|---|----------|---------|
+| 14 | **Concatenate the last two frame embeddings, [z_{t-1}, z_t], as the predictor input** | **WINNER.** Velocity is (approximately) the difference of the two embeddings, which an MLP can compute from a concatenation directly. The per-frame encoder is untouched, the change is ~20 lines, the parameter cost is tiny (+8,192, exactly one wider first layer), and context=1 still reproduces v1 bit-for-bit through the same code path — so the v1-vs-v2 comparison is a controlled experiment, not two codebases. |
+| 15 | Channel-stack the two frames (2-channel image) and encode the pair with a modified encoder | Rejected. It can work, but it changes the encoder (input channels 1→2), so the v2 embedding is no longer the v1 embedding and the comparison stops being controlled. It also spends encoder capacity re-deriving position twice instead of letting the predictor do arithmetic on summaries — against the JEPA grain of predicting in embedding space. |
+| 16 | Recurrent predictor (GRU over the embedding sequence) | Rejected for v2. A GRU can in principle integrate velocity and longer history, but it adds sequential training complexity, a harder-to-read model, and a much bigger change than the measured failure justifies. It stays on the roadmap if a fixed 2-frame window ever proves too short (e.g. for multi-step planning). |
+
 ## What the winner costs us (honest trade-offs)
 
 - A synthetic ball world is not the physical world. Good numbers here prove

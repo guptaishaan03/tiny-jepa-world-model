@@ -9,8 +9,12 @@ Models scored on identical data:
   * untrained JEPA  -- same architecture, random weights (seed 999)
   * pixel baseline  -- surprise = consecutive-frame pixel MSE (copy predictor)
 
-Usage:  python -m src.evaluate
-Writes: artifacts/results.json and prints the results table.
+Usage:  python -m src.evaluate [--context 2]
+               [--model-path artifacts/v2/model.pt]
+               [--results-path artifacts/v2/results.json]
+Writes: results JSON (default artifacts/results.json) and prints the table.
+The untrained baseline always uses the SAME context as the trained model,
+so v1 and v2 each get their own like-for-like random-weights baseline.
 """
 
 from __future__ import annotations
@@ -87,14 +91,15 @@ def summarise(name: str, val_scores, val_labels, test_scores, test_labels,
     }
 
 
-def main():
-    ckpt = torch.load(ARTIFACTS / "model.pt", weights_only=False)
-    model = JEPA()
+def main(context: int = 1, model_path: Path = ARTIFACTS / "model.pt",
+         results_path: Path = ARTIFACTS / "results.json"):
+    ckpt = torch.load(model_path, weights_only=False)
+    model = JEPA(context=context)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
 
     torch.manual_seed(999)
-    untrained = JEPA()
+    untrained = JEPA(context=context)
     untrained.eval()
 
     val_frames, val_labels, _ = build_split(64, 16, seed_base=2000)
@@ -110,13 +115,15 @@ def main():
     eval_seconds = time.time() - t0
 
     results = {
+        "context": context,
         "method": {
             "surprise": "per-sequence prediction error (embedding MSE for "
                         "JEPA, pixel MSE for the copy baseline). Primary "
-                        "scorer trained_jepa uses the MEAN over transitions; "
-                        "trained_jepa_max is a secondary scorer using the "
-                        "worst single transition (validation AUC 0.911 vs "
-                        "0.907 for the mean -- near-tied on validation)",
+                        "scorer trained_jepa uses the MEAN over predicted "
+                        "frames; trained_jepa_max is a secondary scorer "
+                        "using the worst single prediction. With context=c "
+                        "each sequence contributes T-c predictions (the "
+                        "first c frames are context, never predicted)",
             "threshold": "chosen to maximise accuracy on the validation "
                          "split only; test split never used for tuning",
             "splits": "validation 64 possible + 64 impossible; "
@@ -139,7 +146,8 @@ def main():
                       test_trained["pixel"], test_labels, test_types),
         ],
     }
-    (ARTIFACTS / "results.json").write_text(json.dumps(results, indent=2))
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    results_path.write_text(json.dumps(results, indent=2))
 
     print(f"params: {results['params']:,}   eval wall time: {eval_seconds:.1f}s")
     print(f"{'model':<16} {'AUC':>6} {'acc':>6} {'detect':>7} "
@@ -154,4 +162,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--context", type=int, default=1)
+    ap.add_argument("--model-path", type=Path, default=ARTIFACTS / "model.pt")
+    ap.add_argument("--results-path", type=Path,
+                    default=ARTIFACTS / "results.json")
+    args = ap.parse_args()
+    main(context=args.context, model_path=args.model_path,
+         results_path=args.results_path)

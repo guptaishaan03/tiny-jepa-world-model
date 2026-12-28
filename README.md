@@ -47,25 +47,61 @@ again. Full analysis in [REPORT.md](REPORT.md).
 Training: 195,968 parameters, 512 training sequences, 30 epochs,
 **68.7 s on CPU** (4 vCPUs). Prediction loss 0.634 → 0.175.
 
+## Results — v2: two-frame (velocity-aware) context
+
+v1's blind spot was diagnosed in the v1 report: a single frame shows where
+the ball *is*, not where it is *going*, so a mid-air reversal is in
+principle invisible to a one-frame predictor. **v2 changes exactly one
+thing**: the predictor now receives the last **two** embeddings,
+`[z_{t-1}, z_t]`, so velocity is the difference it can compute. Same world,
+same splits and seeds, same metric definitions, same training recipe.
+Reversal detection went **0.22 → 0.91** — and the fix lifted everything:
+
+| Model (v2) | AUC | Accuracy | Impossible detected | False alarms |
+|---|---|---|---|---|
+| **Trained JEPA v2 (mean surprise)** | **0.986** | 0.949 | 0.922 | 0.023 |
+| Trained JEPA v2 (max surprise, secondary) | 0.997 | 0.957 | 0.914 | 0.000 |
+| Untrained JEPA v2 (random weights) | 0.515 | 0.512 | 0.688 | 0.664 |
+| Pixel baseline (unchanged) | 0.457 | 0.527 | 0.078 | 0.023 |
+
+Per type, v1 → v2 (mean surprise): reversal **0.22 → 0.91**, teleport
+**0.47 → 0.78**, vanish **0.97 → 1.00**, pass-through **1.00 → 1.00**.
+(The untrained v2's high "detection" is meaningless — its false-alarm rate
+is 0.664 and its AUC is at chance, 0.515.) v2 has 204,160 parameters
+(+8,192: one wider predictor layer) and trained in **61.2 s on CPU**.
+Full v2 method, caveats and the context-options research are in
+[REPORT.md](REPORT.md) §8 and [docs/RESEARCH.md](docs/RESEARCH.md).
+Committed result files: `results/v1_results.json`, `results/v2_results.json`.
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 19 tests
-make train                        # ~70 s on CPU -> artifacts/model.pt
-make evaluate                     # -> artifacts/results.json + table above
+make test                         # 26 tests
+make train                        # v1: ~70 s on CPU -> artifacts/model.pt
+make evaluate                     # v1: -> artifacts/results.json
+make train-v2                     # v2: -> artifacts/v2/model.pt
+make evaluate-v2                  # v2: -> artifacts/v2/results.json
 ```
 
-Or step by step: `python -m src.train`, then `python -m src.evaluate`.
-All seeds are fixed; the run reproduces.
+Or step by step: `python -m src.train`, then `python -m src.evaluate`
+(add `--context 2 --out-dir artifacts/v2` / `--model-path ...` for v2).
+All seeds are fixed; both versions reproduce — v1 was re-run after the v2
+refactor and matched its published numbers exactly.
 
 ## How it works
 
 ```
 frame ──[CNN encoder]──► embedding (64 numbers: the summary)
-embedding_t ──[MLP predictor]──► predicted embedding_{t+1}
+v1: embedding_t ──[MLP predictor]──► predicted embedding_{t+1}
+v2: [embedding_{t-1}, embedding_t] ──[MLP predictor]──► predicted embedding_{t+1}
 loss = distance(predicted, actual next embedding)     ← never pixels
 ```
+
+In v2 the predictor sees two consecutive summaries, so it can compute the
+ball's velocity (the difference) instead of guessing direction from a
+still photo. That is the entire v2 change; the `--context` flag selects it
+(`JEPA(context=1)` is v1, `JEPA(context=2)` is v2).
 
 - **The world** (`src/data.py`): a ball under gravity in a box, rendered as
   16-frame 32×32 grayscale clips. Impossible clips break exactly one rule:

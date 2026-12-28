@@ -1,0 +1,128 @@
+{
+  "method": {
+    "surprise": "per-sequence prediction error (embedding MSE for JEPA, pixel MSE for the copy baseline). Primary scorer trained_jepa uses the MEAN over transitions; trained_jepa_max is a secondary scorer using the worst single transition (validation AUC 0.911 vs 0.907 for the mean -- near-tied on validation)",
+    "threshold": "chosen to maximise accuracy on the validation split only; test split never used for tuning",
+    "splits": "validation 64 possible + 64 impossible; test 128 possible + 128 impossible (32 per type); all generation seeds disjoint from training (1000)",
+    "hardware": "x86_64 CPU, torch threads=4, python 3.12.3"
+  },
+  "params": 195968,
+  "eval_wall_seconds": 2.0933990478515625,
+  "models": [
+    {
+      "model": "trained_jepa",
+      "auc": 0.89312744140625,
+      "threshold_from_validation": 0.30077341198921204,
+      "val_accuracy_at_threshold": 0.8359375,
+      "test_accuracy": 0.7890625,
+      "mean_surprise_possible": 0.17372824251651764,
+      "mean_surprise_impossible": 0.39775946736335754,
+      "overall_impossible_detection_rate": 0.6640625,
+      "false_alarm_rate_on_possible": 0.0859375,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 0.3149000406265259,
+          "detection_rate": 0.46875
+        },
+        "vanish": {
+          "mean_surprise": 0.4302147626876831,
+          "detection_rate": 0.96875
+        },
+        "pass_through": {
+          "mean_surprise": 0.5806108713150024,
+          "detection_rate": 1.0
+        },
+        "reversal": {
+          "mean_surprise": 0.26531219482421875,
+          "detection_rate": 0.21875
+        }
+      }
+    },
+    {
+      "model": "trained_jepa_max",
+      "auc": 0.9150390625,
+      "threshold_from_validation": 0.894869327545166,
+      "val_accuracy_at_threshold": 0.8984375,
+      "test_accuracy": 0.85546875,
+      "mean_surprise_possible": 0.45888227224349976,
+      "mean_surprise_impossible": 1.6632816791534424,
+      "overall_impossible_detection_rate": 0.7421875,
+      "false_alarm_rate_on_possible": 0.03125,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 1.7506258487701416,
+          "detection_rate": 0.78125
+        },
+        "vanish": {
+          "mean_surprise": 1.8988302946090698,
+          "detection_rate": 1.0
+        },
+        "pass_through": {
+          "mean_surprise": 2.2925195693969727,
+          "detection_rate": 1.0
+        },
+        "reversal": {
+          "mean_surprise": 0.7111512422561646,
+          "detection_rate": 0.1875
+        }
+      }
+    },
+    {
+      "model": "untrained_jepa",
+      "auc": 0.466827392578125,
+      "threshold_from_validation": 0.9767262041568756,
+      "val_accuracy_at_threshold": 0.5703125,
+      "test_accuracy": 0.48828125,
+      "mean_surprise_possible": 0.9767041802406311,
+      "mean_surprise_impossible": 0.9767009615898132,
+      "overall_impossible_detection_rate": 0.25,
+      "false_alarm_rate_on_possible": 0.2734375,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 0.9767017364501953,
+          "detection_rate": 0.1875
+        },
+        "vanish": {
+          "mean_surprise": 0.976695716381073,
+          "detection_rate": 0.21875
+        },
+        "pass_through": {
+          "mean_surprise": 0.976708710193634,
+          "detection_rate": 0.3125
+        },
+        "reversal": {
+          "mean_surprise": 0.976697564125061,
+          "detection_rate": 0.28125
+        }
+      }
+    },
+    {
+      "model": "pixel_baseline",
+      "auc": 0.4569091796875,
+      "threshold_from_validation": 0.02241634391248226,
+      "val_accuracy_at_threshold": 0.5234375,
+      "test_accuracy": 0.52734375,
+      "mean_surprise_possible": 0.016481908038258553,
+      "mean_surprise_impossible": 0.015971779823303223,
+      "overall_impossible_detection_rate": 0.078125,
+      "false_alarm_rate_on_possible": 0.0234375,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 0.017035916447639465,
+          "detection_rate": 0.03125
+        },
+        "vanish": {
+          "mean_surprise": 0.013535777106881142,
+          "detection_rate": 0.0
+        },
+        "pass_through": {
+          "mean_surprise": 0.018241088837385178,
+          "detection_rate": 0.25
+        },
+        "reversal": {
+          "mean_surprise": 0.015074341557919979,
+          "detection_rate": 0.03125
+        }
+      }
+    }
+  ]
+}
