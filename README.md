@@ -66,6 +66,22 @@ Reversal detection went **0.22 → 0.91** — and the fix lifted everything:
 
 Per type, v1 → v2 (mean surprise): reversal **0.22 → 0.91**, teleport
 **0.47 → 0.78**, vanish **0.97 → 1.00**, pass-through **1.00 → 1.00**.
+
+**What it could see before vs what it can see now (direction is the change):**
+
+|  | What the predictor is shown | What it can therefore know | What it cannot know |
+|---|---|---|---|
+| **v1 (before direction)** | One frame only: a single still summary, z_t | Where the ball *is* in that instant (position) | Which way the ball is moving, or how fast. Direction and speed are simply not in a single still frame. |
+| **v2 (with direction)** | Two frames in a row: [z_{t-1}, z_t] | Where the ball is **and** which direction it is moving and roughly how fast, because direction = the change from the first frame to the second | Nothing new is hidden here: if direction does not change, the next step is predictable; if it does, that change is now visible. |
+
+That is why the new case works: a **mid-air reversal** is a direction
+change with no wall to explain it. In v1 the ball's position after a
+reversal still looked normal, and the model had never been shown the
+direction that was reversed, so it mostly missed the event (0.22). In v2
+the model *is* shown the direction the ball was travelling in, so when
+the next frame goes the opposite way, its prediction is wrong in a big,
+measurable way and the surprise score spikes — which is how the
+reversal is now detected (0.91).
 (The untrained v2's high "detection" is meaningless — its false-alarm rate
 is 0.664 and its AUC is at chance, 0.515.) v2 has 204,160 parameters
 (+8,192: one wider predictor layer) and trained in **61.2 s on CPU**.

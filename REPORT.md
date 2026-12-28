@@ -167,6 +167,25 @@ is a 32×32 ball in a box.
 
 ### 8.1 The diagnosis v2 was built to test
 
+**What each version could see, stated plainly:**
+
+- **Before (v1, no direction):** the predictor was shown one frame only.
+  It could see the ball's *position* in that instant — where the ball is.
+  It could not see the ball's *direction* or *speed*, because neither
+  exists in a single still frame.
+- **Now (v2, with direction):** the predictor is shown two consecutive
+  frames. It can still see position, and it can now also see *direction*
+  (and roughly speed), because direction is the change from the first
+  frame to the second.
+- **Why the new case is now detected:** a mid-air reversal is exactly a
+  direction change with no wall to explain it. Before, the model had
+  never been shown the direction that got reversed, so the reversed
+  ball's (perfectly normal) position gave it almost nothing to catch
+  (reversal detection 0.22). Now the model is shown the direction the
+  ball was travelling in, predicts the next summary on that basis, and
+  is measurably surprised when the ball instead goes the opposite way
+  (reversal detection 0.91, §8.4).
+
 v1's reversal failure (§5) had a precise cause. The v1 predictor receives
 one embedding, z_t. A single frame encodes where the ball *is*; it cannot
 encode where the ball is *going*, because velocity is a relation between
