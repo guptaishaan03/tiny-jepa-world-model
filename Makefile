@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4
 
 install:
 	pip install -r requirements.txt
@@ -25,6 +25,18 @@ evaluate-v2:
 evaluate-v3:
 	python -m src.evaluate_rollout
 
+# v4: v2 architecture trained with a K=8 rollout loss. Artifacts go to
+# artifacts/v4/ so the v2 checkpoint is never overwritten.
+train-v4:
+	python -m src.train --context 2 --rollout-steps 8 --out-dir artifacts/v4
+
+# v4 evaluation: v3 rollout protocols on the v4 model + v2 one-step
+# protocol on the v4 model. Writes results/v4_results.json.
+evaluate-v4:
+	python -m src.evaluate_v4
+
 all: train evaluate
 
 all-v2: train-v2 evaluate-v2
+
+all-v4: train-v4 evaluate-v4

@@ -134,16 +134,56 @@ method, per-type numbers and caveats: [REPORT.md](REPORT.md) §9.
 Committed results: `results/v3_results.json` (reproduce:
 `make evaluate-v3`).
 
+## Results — v4: practise with your eyes closed (rollout training)
+
+v2/v3's trainee only ever practised with the teacher showing him the
+real plate every second — then we asked him to imagine 8 seconds alone
+and he drifted. **v4 is the same trainee, same kitchen, but now he
+practises with his eyes closed for several seconds at a time**: during
+training the predictor is unrolled on its *own* guesses for 8 steps and
+penalised at every step (plus the ordinary one-step loss — the only
+change is the training objective). Did it learn to stay on track?
+
+**Partly — and the trade-off is the real result.** Drift on normal clips:
+
+| Steps ahead | v2 model (v3) | v4 model | v4 teacher-forced |
+|---|---|---|---|
+| 1 | **0.021** | 0.075 | 0.075 |
+| 2 | **0.062** | 0.156 | 0.071 |
+| 4 | **0.259** | 0.292 | 0.069 |
+| 8 | 0.922 | **0.509** | 0.080 |
+
+The v4 model's errors compound far more slowly (×6.8 from step 1 to 8,
+vs ×44 for the v2 model) and its 8-step error is nearly halved — but it
+*starts* worse: its one-step predictions are less sharp (training
+one-step loss 0.080 vs v2's 0.022), so it only pulls ahead at 8 steps.
+Detection by horizon tells the same story: v4 is a little worse at
+1–4 steps (AUC 0.794 / 0.858 / 0.922 vs 0.820 / 0.890 / 0.948) and
+clearly better at 8 (0.823 vs 0.730, false alarms 0.258 vs 0.555).
+
+And the cost shows up in the standard one-step test too: v4's full-clip
+AUC is 0.966 (v2: 0.986) and — the sharpest cost — reversal detection
+under the primary mean scorer fell **0.91 → 0.62** (the max scorer is
+nearly intact: AUC 0.986, reversal 0.84). Rollout training bought a
+steadier imagination and paid with some of the crisp one-step signal
+that made v2 good. Neither model dominates; which you want depends on
+whether the job is spotting the next second or imagining the next
+eight. Full method, tables and caveats: [REPORT.md](REPORT.md) §10.
+Committed results: `results/v4_results.json` (reproduce:
+`make train-v4 && make evaluate-v4`).
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 33 tests
+make test                         # 39 tests
 make train                        # v1: ~70 s on CPU -> artifacts/model.pt
 make evaluate                     # v1: -> artifacts/results.json
 make train-v2                     # v2: -> artifacts/v2/model.pt
 make evaluate-v2                  # v2: -> artifacts/v2/results.json
 make evaluate-v3                  # v3 rollout on the v2 model -> results/v3_results.json
+make train-v4                     # v4: rollout training -> artifacts/v4/
+make evaluate-v4                  # v4 rollout + one-step eval -> results/v4_results.json
 ```
 
 Or step by step: `python -m src.train`, then `python -m src.evaluate`
@@ -192,6 +232,7 @@ src/metrics.py    AUC / threshold / accuracy
 src/train.py      train on possible sequences only
 src/evaluate.py   validation-thresholded held-out evaluation
 src/evaluate_rollout.py  v3 multi-step rollout evaluation (drift + detection)
+src/evaluate_v4.py       v4 evaluation: v3 rollout protocols + v2 one-step protocol
 tests/            physics sanity, model shapes, metric correctness
 docs/RESEARCH.md  approaches considered and why this one won
 REPORT.md         the full report: method, results, weaknesses, roadmap

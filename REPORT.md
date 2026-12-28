@@ -153,6 +153,12 @@ is a 32×32 ball in a box.
 1b. ~~**Multi-step rollout**: how far ahead can the model imagine?~~
    **Done — see §9 (v3). Useful imagination horizon ≈ 4 steps; drift
    drowns detection by 8.**
+1c. ~~**Rollout training**: teach the model to survive its own
+   guesses with a multi-step loss.~~ **Done — see §10 (v4). Drift
+   growth ×44 → ×6.8 and h=8 error nearly halved, at a real cost:
+   one-step AUC 0.986 → 0.966 and mean-scorer reversal 0.91 → 0.62.
+   A K/weight sweep to look for a better point on that trade-off is
+   the open follow-up.**
 2. **Action-conditioned predictor**: give the predictor an action
    ("nudge left") and train it to predict the resulting embedding — the
    step from world model to *planning*, as in V-JEPA 2-AC.
@@ -463,3 +469,173 @@ imagination that has already drifted to near-chance fidelity.
 
 Reproduce v3 with `make evaluate-v3` (evaluation only, ~2 s; requires
 the v2 checkpoint in `artifacts/v2/`).
+
+## 10. v4 — rollout training: teach it to survive its own guesses (Dec 28, 2026)
+
+### 10.1 The question
+
+§9.5 named the natural v4 question: v3 only *measured* the v2 model's
+drift; can training with a multi-step (rollout) loss *reduce* it? The
+busboy version: the v2 trainee only ever practised with the teacher
+showing him the real plate every second. v4 practises with his eyes
+closed for several seconds at a time — he must stay on track from his
+own guesses, and he is graded on every guessed second, not just the
+first.
+
+### 10.2 Method — one change, plus one guard it forced
+
+- **Architecture, world, data, splits, seeds, epochs, optimiser:
+  identical to v2.** Context=2, 204,160 parameters, 512 possible
+  training clips (seed base 1000), 30 epochs, batch 64, Adam lr 2e-3,
+  seed 0. Validation base 2000, test base 3000 (128 possible + 128
+  impossible, 32 per type), thresholds from validation only.
+- **The one change — the training objective** (`src/model.py`:
+  `jepa_rollout_loss`; `src/train.py --rollout-steps 8`):
+
+  total = one-step loss + 1.0 × rollout loss + variance hinge
+
+  The rollout loss unrolls the predictor on its own predicted
+  embeddings for K = 8 steps from every valid start and averages the
+  embedding MSE against the true future embeddings over horizons
+  1..8. K = 8 because §9's headline failure is at h = 8, and with
+  T = 16, context = 2, the K = 8 starts are exactly indices 1..7 —
+  the same windows the v3 drift protocol scores, so training and
+  evaluation unroll over identical start sets. Targets are
+  stop-gradient, exactly as in the one-step loss, and the VICReg
+  variance hinge is unchanged — the two guards that keep the encoder
+  from cheating the prediction loss by collapsing.
+- **One addition the measurement forced — gradient clipping (norm
+  1.0), rollout path only.** In a probe run before the real training,
+  the unclipped objective was unstable: after initially falling, the
+  loss spiked in a single step (rollout loss 1.0 → 58.7, gradient norm
+  ~3500), because the predictor's output feeds back K times and an
+  occasional batch lands where that feedback amplifies. Clipping
+  bounds the amplification without changing the objective or what the
+  model is asked to learn; with it, the same probe falls smoothly
+  (2.67 → 1.27 over 60 steps, no spikes). It is recorded here and in
+  the train log (`grad_clip_norm`) rather than hidden, and the v1/v2
+  training path is untouched.
+- **Evaluation is v3's, literally.** `src/evaluate_v4.py` calls
+  `src/evaluate_rollout.py`'s drift and fixed-target detection
+  functions unchanged. Control: the v2 checkpoint was re-run through
+  the same path and reproduced `results/v3_results.json` **exactly**
+  (max abs diff 0.0 across all drift errors and detection AUCs), so
+  every v3-vs-v4 difference below is the model, not the measurement.
+  The untrained control is carried from v3 (identical model: context
+  2, seed 999).
+- **The cheat check.** A rollout loss can be gamed by embeddings that
+  are easy to roll out but carry less physics. So the v4 model is
+  ALSO scored on the standard v2 one-step protocol (§8: full-clip
+  surprise, mean primary / max secondary, per-type detection) — §10.4.
+- Training wall time **125.0 s** on the same CPU (v2: 61.2 s — the
+  K-step unroll roughly doubles it). Training losses: one-step
+  0.609 → 0.080 (v2 reached 0.022); rollout loss 0.813 → 0.322.
+  Tests: **39 passed** (33 + 6 new: rollout-loss finiteness and
+  decomposition, unroll shapes/start accounting, too-many-steps
+  raises, stop-gradient targets verified with an input-independent
+  predictor stub, gradients flow to predictor and encoder, and the
+  total loss decreases on a tiny clipped run).
+
+### 10.3 Results — drift and detection per horizon (test)
+
+Drift, shared starts, possible clips (embedding MSE; lower = better):
+
+| Horizon | v2 model rollout (v3) | v4 rollout | v4 teacher-forced | Untrained rollout |
+|---|---|---|---|---|
+| 1 | **0.021** | 0.075 | 0.075 | 0.984 |
+| 2 | **0.062** | 0.156 | 0.071 | 0.986 |
+| 4 | **0.259** | 0.292 | 0.069 | 0.992 |
+| 8 | 0.922 | **0.509** | 0.080 | 0.992 |
+
+Detection, fixed targets 12–14 (AUC; detection / false alarms at the
+validation-chosen threshold):
+
+| Horizon | AUC v3 (v2 model) | AUC v4 | Detected v4 | False alarms v4 |
+|---|---|---|---|---|
+| 1 | 0.820 | 0.794 | 0.539 | 0.070 |
+| 2 | 0.890 | 0.858 | 0.750 | 0.203 |
+| 4 | 0.948 | 0.922 | 0.789 | 0.055 |
+| 8 | 0.730 | **0.823** | 0.758 | **0.258** (v3: 0.555) |
+
+Per-type detection for v4 (fixed targets): at h = 4, teleport 0.50,
+vanish 0.78, pass-through 1.00, reversal 0.88; at h = 8, teleport
+0.69, vanish 0.44, pass-through 1.00, reversal 0.91 — read, as in §9,
+next to the h = 8 false-alarm rate of 0.258.
+
+**Reading the drift table honestly.** Rollout training did what it
+promised to the *shape* of the curve and not to its starting point.
+The v4 model's errors compound far more slowly — ×6.8 from h = 1 to
+h = 8, against ×44 for the v2 model — and at h = 8 its error (0.509)
+is 45% below the v2 model's (0.922), still far from the untrained
+~0.99. But the v4 model is a *worse one-step predictor*: its h = 1
+error is 0.075 against 0.021, and its teacher-forced line sits flat
+at that higher level (~0.07–0.08 at every horizon, where the v2
+model's was ~0.02). The two drift curves cross between h = 4 and
+h = 8. So "v4 drifts less" is only true past 4 steps; inside 4 steps
+the v2 model imagines more accurately in every sense measured here.
+Detection follows the same pattern: slightly worse at h = 1–4, and
+at h = 8 a real recovery — AUC 0.730 → 0.823 and false alarms halved
+(0.555 → 0.258), so the 8-step detector is usable again, if modest.
+
+### 10.4 Results — the cheat check: v2 one-step protocol on the v4 model
+
+| Scorer | AUC v2 model | AUC v4 | Detected v4 | False alarms v4 |
+|---|---|---|---|---|
+| Mean surprise (primary) | 0.986 | 0.966 | 0.844 (v2: 0.922) | 0.047 (v2: 0.023) |
+| Max surprise (secondary) | 0.997 | 0.986 | 0.922 (v2: 0.914) | 0.023 (v2: 0.000) |
+
+Per-type detection, mean scorer, v2 model → v4: teleport 0.78 → 0.75,
+vanish 1.00 → 1.00, pass-through 1.00 → 1.00, **reversal 0.91 →
+0.62**. Under the max scorer the damage is small (reversal 0.88 →
+0.84, teleport 0.78 → 0.84).
+
+This is the trade-off, and it is the headline alongside the drift
+result: **the rollout objective cost the model part of the sharp
+one-step signal that v2 was built on.** The reversal event is a
+single transition; the mean scorer averages it over 14 transitions,
+and a model trained to keep 8-step rollouts smooth appears to spread
+its capacity across horizons instead of keeping that one transition
+crisp (its one-step training loss, 0.080 vs v2's 0.022, says the same
+thing in training terms). The embeddings did not collapse — the
+variance hinge held, detection is far above chance everywhere, and
+the max scorer, which reads the single worst transition, is nearly
+intact — but "rollout training is a free win" is not a claim this
+run supports. Neither model dominates: v2's is the better spotter of
+what happens next; v4's is the better imaginer of the next eight
+steps. Which one is "better" depends on the job — detection at short
+range, or planning over a horizon.
+
+### 10.5 Honest caveats
+
+- **Single run, single seed, single K and weight.** K = 8 and rollout
+  weight 1.0 were chosen before training from §9's diagnosis, not
+  tuned; a smaller weight (e.g. 0.3) or K = 4 might keep more of the
+  one-step sharpness while still flattening the drift curve. That is
+  a hypothesis for a v5 sweep, not a finding — nothing here was
+  re-run with different settings, and no seed search was done.
+- **The comparison confound, stated plainly:** v4 differs from v2 in
+  the objective AND in gradient clipping (rollout path only). The
+  clipping was forced by a measured instability and only bounds step
+  sizes, but strictly the experiment changes two things; a
+  clipping-only control (v2 objective + clipping) was not run.
+- **Drift is embedding MSE**, with the §9.4 caveat: the interpretable
+  quantities are the growth factors (×44 → ×6.8) and the approach
+  toward / away from the untrained level, not absolute values — and
+  v4's embeddings are a *different* embedding space than v2's, so
+  cross-model absolute-error comparisons at a single horizon carry
+  that much more caution. (The within-model growth factors and the
+  AUCs, which are rank-based and threshold-free, do not depend on the
+  embedding scale.)
+- **Toy-world ceiling applies in full** (§5), as do §9.5's clip-length
+  limits: h = 8 in 16-frame clips is near the practical maximum.
+- **What v4 does not do:** plan or act. It lengthens the usable
+  imagination horizon at a measured price; the action-conditioned
+  predictor (roadmap §7) remains the step that would turn imagination
+  into planning, and it would presumably want the v2 model's sharper
+  one-step signal *and* v4's flatter drift — reconciling the two is
+  the open problem this run leaves behind.
+
+Reproduce v4 with `make train-v4 && make evaluate-v4` (training
+~2 min, evaluation ~10 s). Committed results:
+`results/v4_results.json`; checkpoint in `artifacts/v4/` (git-ignored,
+regenerated by the run); v1/v2/v3 results untouched.

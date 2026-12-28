@@ -25,6 +25,18 @@ teacher-forced errors returned alongside use the TRUE context at every step,
 which separates "the model cannot predict far ahead" from "its own small
 one-step errors compound".
 
+v4 (rollout training): v3 measured that the v2 model -- which only ever
+practised with the teacher showing it the real next frame every step --
+drifts ~44x by 8 rollout steps. `jepa_rollout_loss` therefore trains the
+SAME context=2 architecture with an added multi-step loss: during training
+the predictor is unrolled on its OWN predicted embeddings for K steps and
+penalised at every rolled-out step against the true future embeddings
+(stop-gradient targets, exactly as in the one-step loss, so the encoder
+cannot drag the targets toward the predictions). The busboy version: v2/v3
+practised with the teacher holding the real plate; v4 practises with his
+eyes closed for several seconds at a time, learning to stay on track from
+his own guesses.
+
 Collapse guard: if the encoder mapped every frame to the same embedding, the
 prediction loss would be a perfect 0 and the model would have learned
 nothing. Two standard guards are used:
@@ -251,6 +263,83 @@ def jepa_loss(model: JEPA, frames: torch.Tensor, var_weight: float = 1.0):
     std = zflat.std(dim=0)
     var_loss = F.relu(1.0 - std).mean()
     return pred_loss + var_weight * var_loss, pred_loss, var_loss
+
+
+def rollout_step_errors(model: JEPA, z: torch.Tensor, rollout_steps: int):
+    """Per-step rollout prediction errors from every valid start.
+
+    z: (B, T, D) embeddings (WITH gradient -- the initial context windows
+    and the predictions carry it). A start is the index s of the last
+    context frame, s in [context-1, T-1-rollout_steps], so that all
+    `rollout_steps` targets stay inside the clip. For T=16, context=2,
+    K=8 that is starts 1..7 -- exactly the start set of the v3 drift
+    protocol, so training and evaluation unroll over the same windows.
+
+    The predictor is unrolled on its own predictions: step h predicts
+    z[:, s+h] from the window ending at s+h-1, whose newest entries are
+    earlier PREDICTIONS, never true embeddings. Targets are z detached
+    (stop-gradient): the loss can move the predictions (and, through the
+    initial context, the encoder), but it cannot pull the target
+    embeddings toward the predictions.
+
+    Returns a list of `rollout_steps` tensors, each (B, S) embedding MSE
+    per (clip, start), h = 1..rollout_steps in order.
+    """
+    b, t, d = z.shape
+    ctx = model.context
+    if rollout_steps < 1 or ctx + rollout_steps > t:
+        raise ValueError(
+            f"need context + rollout_steps <= T, got {ctx} + "
+            f"{rollout_steps} > {t}")
+    starts = list(range(ctx - 1, t - rollout_steps))
+    s_n = len(starts)
+    target = z.detach()
+    # Current context window per start: (B, S, ctx, D), all TRUE embeddings.
+    cur = torch.stack([z[:, i - ctx + 1:i + 1] for i in starts], dim=1)
+    errors = []
+    for h in range(rollout_steps):
+        nxt = model.predict_next(
+            cur.reshape(b * s_n, ctx * d)).reshape(b, s_n, d)
+        tgt = torch.stack([target[:, i + h + 1] for i in starts], dim=1)
+        errors.append(((nxt - tgt) ** 2).mean(dim=-1))
+        # Slide the window: drop the oldest embedding, append the
+        # PREDICTION (never a true future embedding).
+        cur = torch.cat([cur[:, :, 1:], nxt.unsqueeze(2)], dim=2)
+    return errors
+
+
+def jepa_rollout_loss(model: JEPA, frames: torch.Tensor,
+                      rollout_steps: int = 8, rollout_weight: float = 1.0,
+                      var_weight: float = 1.0):
+    """v4 loss: v2 one-step loss + multi-step rollout loss + variance hinge.
+
+    total = pred_loss + rollout_weight * rollout_loss + var_weight * var_loss
+
+    where rollout_loss is the mean over horizons h = 1..rollout_steps of
+    the per-step rollout MSE (each horizon weighted equally). Everything
+    else -- architecture, anti-collapse guards, target stop-gradient -- is
+    identical to `jepa_loss`; the ONLY change from v2 training is this
+    added term. Returns (total, pred_loss, rollout_loss, var_loss).
+    """
+    b, t = frames.shape[0], frames.shape[1]
+    flat = frames.reshape(b * t, *frames.shape[2:])
+    z = model.encode(flat).reshape(b, t, -1)
+
+    ctx = context_windows(z, model.context)
+    pred = model.predict_next(ctx.reshape(-1, ctx.shape[-1]))
+    pred = pred.reshape(b, t - model.context, -1)
+    target = z[:, model.context:].detach()  # stop-gradient target
+    pred_loss = F.mse_loss(pred, target)
+
+    step_errors = rollout_step_errors(model, z, rollout_steps)
+    rollout_loss = torch.stack(
+        [e.mean() for e in step_errors]).mean()
+
+    zflat = z.reshape(-1, z.shape[-1])
+    std = zflat.std(dim=0)
+    var_loss = F.relu(1.0 - std).mean()
+    total = pred_loss + rollout_weight * rollout_loss + var_weight * var_loss
+    return total, pred_loss, rollout_loss, var_loss
 
 
 def count_parameters(model: nn.Module) -> int:
