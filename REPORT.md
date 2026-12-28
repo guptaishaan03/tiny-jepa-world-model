@@ -150,6 +150,9 @@ is a 32×32 ball in a box.
 1. ~~**Two-frame (velocity-aware) context** for the encoder/predictor —
    targeted directly at the reversal failure measured above.~~
    **Done — see §8 (v2). Reversal detection 0.22 → 0.91.**
+1b. ~~**Multi-step rollout**: how far ahead can the model imagine?~~
+   **Done — see §9 (v3). Useful imagination horizon ≈ 4 steps; drift
+   drowns detection by 8.**
 2. **Action-conditioned predictor**: give the predictor an action
    ("nudge left") and train it to predict the resulting embedding — the
    step from world model to *planning*, as in V-JEPA 2-AC.
@@ -305,3 +308,158 @@ Artifacts: v1 in `artifacts/v1/` (copied from the original
 `artifacts/`), v2 in `artifacts/v2/`. Committed, labelled result
 files: `results/v1_results.json`, `results/v2_results.json` (plus
 both train logs). Reproduce v2 with `make train-v2 && make evaluate-v2`.
+
+## 9. v3 — multi-step rollout: how far ahead can it imagine? (Dec 28, 2026)
+
+### 9.1 The question, stated plainly
+
+v2's predictor guesses the next summary from two true frames. That is
+one-step prediction: **guessing the next second.** A world model that
+can *plan* must do more — it must imagine a whole chain of seconds:
+predict the next summary, feed its own guess back in as if it were real,
+predict again, and so on. That recursive procedure is a **rollout**, and
+its known disease is **drift**: each guess is slightly wrong, the next
+guess is made from a slightly wrong starting point, and the errors pile
+up. v3 measures how fast that happens in this world, and whether
+rollout error can still detect impossible events at a distance. It is
+**evaluation only** — no new training, no new architecture; the question
+is what the v2 model already can and cannot do. Code:
+`src/model.py` (`JEPA.rollout`, `JEPA.rollout_errors`),
+`src/evaluate_rollout.py`; results in `results/v3_results.json`.
+
+### 9.2 Method
+
+Horizons h ∈ {1, 2, 4, 8} steps. Same splits and seeds as v1/v2
+(validation base 2000, test base 3000; test 128 possible + 128
+impossible, 32 per type). Two protocols, each built so its comparison
+is controlled:
+
+- **Drift protocol (shared starts).** Rollouts start from 7 windows per
+  clip — the last-context-frame indices 1..7 — the SAME starts for every
+  horizon, so horizon h targets frames start+h (at most frame 15) and
+  the drift curve is not confounded by changing windows. Per-clip error
+  at h = embedding MSE between the rolled-out prediction and the true
+  embedding at the target, averaged over starts. Alongside it, the
+  **teacher-forced** error at the identical starts/targets: the one-step
+  prediction of the same target frame from the TRUE context window (the
+  v2 setting). Teacher forcing has no compounding by construction, so
+  rollout − teacher-forced isolates the cost of the model's own errors
+  feeding back.
+- **Detection protocol (fixed targets).** Every horizon is scored on
+  predicting the SAME target frames, 12, 13 and 14 — after every event
+  frame (events fall in frames 6..10) — starting h steps earlier
+  (start = target − h). Only the prediction distance changes across
+  horizons. The per-clip score is the mean rollout error over the 3
+  targets; AUC is threshold-free, and detection/false-alarm rates use a
+  threshold chosen on the validation split only, per horizon, as in
+  v1/v2. (An earlier design scored horizon h on targets start+h, whose
+  window slides later as h grows — confounding horizon with how much of
+  the event is inside the window. Those numbers are still computed and
+  stored in `results/v3_results.json`, labelled
+  `detection_shared_starts_secondary`, AUCs 0.693 / 0.792 / 0.905 /
+  0.788 for h = 1 / 2 / 4 / 8; they are not the headline.)
+- **Controls.** The untrained v2 model (random weights, seed 999, as in
+  v1/v2) is run through both protocols. A cross-check verifies the
+  rollout machinery: horizon-1 rollout over all starts reproduces the
+  v2 surprise scores *exactly* (max abs diff 0.0), since a 1-step
+  rollout is one-step prediction. Tests: **33 passed** (26 v1/v2 + 7
+  new: rollout shapes and start accounting, horizon-past-clip-end
+  raises, exactness under copy-last and perfect linear-motion stub
+  predictors, and the no-peeking property — corrupting true embeddings
+  after a rollout's start does not change its predictions, at both the
+  embedding and frame level). Evaluation wall time ≈2 s on the same
+  CPU. No training was run for v3.
+
+### 9.3 Results — the drift curve (test, possible clips)
+
+| Horizon | Rollout error | Teacher-forced error | Untrained rollout error |
+|---|---|---|---|
+| 1 | 0.021 | 0.021 | 0.984 |
+| 2 | 0.062 | 0.020 | 0.986 |
+| 4 | 0.259 | 0.020 | 0.992 |
+| 8 | 0.922 | 0.022 | 0.992 |
+
+Reading it: the teacher-forced line is flat — asked one step at a time
+from true frames, the model's physics is just as good at frame 15 as at
+frame 3. The rollout line is not: ×3 by 2 steps, ×12 by 4 steps, ×44 by
+8 steps, ending at 0.92, close to the untrained model's ~0.99 (the
+scale of "no idea"). So the v2 model does not lack far-ahead physics;
+**its imagination degrades because its own errors feed back** — exactly
+the compounding the teacher-forced comparison was designed to separate
+out. (On impossible clips the rollout error is higher at every horizon
+— 0.19 / 0.46 / 1.09 / 1.72 under the shared-start protocol — which is
+what the detection protocol below exploits.)
+
+### 9.4 Results — detection per horizon (fixed targets 12–14, test)
+
+| Horizon | AUC | Accuracy | Detected | False alarms | Untrained AUC |
+|---|---|---|---|---|---|
+| 1 | 0.820 | 0.758 | 0.703 | 0.188 | 0.566 |
+| 2 | 0.890 | 0.840 | 0.750 | 0.070 | 0.500 |
+| 4 | **0.948** | 0.887 | 0.859 | 0.086 | 0.415 |
+| 8 | 0.730 | 0.621 | 0.797 | **0.555** | 0.413 |
+
+Per-type detection at the validation-chosen threshold:
+
+| Impossible type | h=1 | h=2 | h=4 | h=8 |
+|---|---|---|---|
+| teleport | 0.50 | 0.41 | 0.56 | 0.66 |
+| vanish | 0.72 | 0.88 | 1.00 | 0.59 |
+| pass_through | 1.00 | 1.00 | 1.00 | 1.00 |
+| reversal | 0.59 | 0.72 | 0.88 | 0.94 |
+
+Two honest observations:
+
+- **Detection first improves with horizon, peaking at h=4 (AUC
+  0.948).** From a few steps back, the impossible event's consequences
+  have accumulated in the true clip while the rollout is still
+  following legal physics from before the event, so the gap grows
+  faster than the drift — reversal, v2's showcase, climbs 0.59 → 0.88.
+  Note the h=1 column is NOT comparable to v2's full-clip AUC 0.986:
+  it scores only 3 target transitions per clip, not all 14.
+- **By h=8 the detector is drowning in drift.** AUC falls to 0.730 and,
+  more telling, the validation-chosen threshold fires on 55.5% of
+  *possible* clips: at 8 steps the model's imagination of a normal clip
+  (error 0.92, §9.3) is wrong enough that "surprising" stops meaning
+  "impossible". Detection rates at h=8 (e.g. reversal 0.94) must be
+  read next to that false-alarm rate — on their own they would flatter
+  the model. The untrained control is at/below chance at every horizon
+  (AUC 0.41–0.57), so the h≤4 signal is the trained model's, not an
+  artefact of the scoring.
+
+**Bottom line:** in this toy world the v2 model's useful imagination
+horizon is about **4 steps** — far enough that planning over a few
+steps is meaningful, near enough that an 8-step plan would be built on
+imagination that has already drifted to near-chance fidelity.
+
+### 9.5 Honest caveats
+
+- **Single checkpoint, single seed, single run** — the same v2 model
+  and splits as §8; no seed search, no threshold tuning on test.
+- **Clip length caps the horizon.** 16 frames with context 2 leave at
+  most 14 predictable frames; h=8 with shared starts 1..7 is near the
+  practical limit, and longer-horizon claims would need longer clips.
+- **The fixed targets (12–14) sit after all event frames by
+  construction** — that is what makes the horizons comparable, and it
+  also means this detection task is "notice, from h steps back, that
+  the world will have diverged by frame 12–14", not v2's "notice the
+  event transition itself". The two AUCs (0.948 at h=4 here vs 0.986
+  full-clip in §8) measure different tasks and should not be ranked
+  against each other.
+- **Drift is measured in embedding MSE**, whose scale is set by the
+  encoder's LayerNorm geometry; the ×44 growth and the approach to the
+  untrained model's error level are the interpretable parts, not the
+  absolute 0.92.
+- **Toy-world ceiling applies in full** (§5): one ball, noiseless,
+  synthetic. v3 shows the *shape* of rollout drift and its effect on
+  detection in miniature; it says nothing quantitative about real
+  video or about V-JEPA 2's planning horizon.
+- **What v3 does not do:** fix the drift. Training with a multi-step
+  (rollout) loss, or scheduled sampling, are the standard candidate
+  remedies; neither was tried here, deliberately — v3's job was to
+  measure the v2 model as it stands. They are the natural v4 question,
+  alongside the roadmap's action-conditioned predictor (§7), which is
+  what would turn this imagination into planning.
+
+Reproduce v3 with `make evaluate-v3` (evaluation only, ~2 s; requires
+the v2 checkpoint in `artifacts/v2/`).

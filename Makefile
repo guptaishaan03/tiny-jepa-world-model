@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3
 
 install:
 	pip install -r requirements.txt
@@ -19,6 +19,11 @@ train-v2:
 
 evaluate-v2:
 	python -m src.evaluate --context 2 --model-path artifacts/v2/model.pt --results-path artifacts/v2/results.json
+
+# v3: multi-step rollout evaluation on the trained v2 model (no training).
+# Writes results/v3_results.json.
+evaluate-v3:
+	python -m src.evaluate_rollout
 
 all: train evaluate
 

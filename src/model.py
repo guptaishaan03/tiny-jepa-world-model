@@ -16,6 +16,15 @@ only 0.19-0.22). Two embeddings make velocity observable to the predictor
 while keeping the per-frame encoder -- and everything else -- identical.
 `context=1` reproduces v1 exactly.
 
+v3 (rollout): `JEPA.rollout` / `JEPA.rollout_errors` feed the predictor its
+own predictions back as context, recursively, to predict embeddings several
+steps ahead with NO access to the true future frames. One-step prediction is
+guessing the next second; rollout is imagining a whole chain of seconds
+using only your own guesses, so small errors pile up (drift). The
+teacher-forced errors returned alongside use the TRUE context at every step,
+which separates "the model cannot predict far ahead" from "its own small
+one-step errors compound".
+
 Collapse guard: if the encoder mapped every frame to the same embedding, the
 prediction loss would be a perfect 0 and the model would have learned
 nothing. Two standard guards are used:
@@ -125,6 +134,92 @@ class JEPA(nn.Module):
         Higher = more surprising. This is the primary scorer.
         """
         return self.surprise_per_transition(frames).mean(dim=-1)
+
+    # -- v3: multi-step rollout -------------------------------------------
+    # A "start" s is the index of the LAST context frame: the rollout for
+    # start s begins from the true embeddings z[:, s-context+1 : s+1] and
+    # predicts z[:, s+1], z[:, s+2], ... feeding each prediction back as
+    # context. The true embeddings after index s are used ONLY as scoring
+    # targets, never as rollout inputs.
+
+    def rollout(self, z: torch.Tensor, max_horizon: int,
+                start_indices: list[int] | None = None) -> torch.Tensor:
+        """Recursively roll the predictor forward from true context windows.
+
+        z: (B, T, D) true embeddings of a full sequence.
+        start_indices: last-context-frame indices to start from. Default:
+        every start whose horizon-`max_horizon` target still lies inside
+        the sequence, i.e. s in [context-1, T-1-max_horizon]. Using the
+        SAME starts for every horizon keeps the per-horizon errors
+        comparable (the drift curve is not confounded by changing windows).
+        Returns predictions (B, S, max_horizon, D): entry [b, i, h] is the
+        rolled-out prediction of z[b, start_indices[i] + h + 1].
+        """
+        b, t, d = z.shape
+        ctx = self.context
+        if max_horizon < 1 or ctx + max_horizon > t:
+            raise ValueError(
+                f"need context + max_horizon <= T, got {ctx} + "
+                f"{max_horizon} > {t}")
+        if start_indices is None:
+            start_indices = list(range(ctx - 1, t - max_horizon))
+        s = len(start_indices)
+        with torch.no_grad():
+            # Current context window per start: (B, S, ctx, D), all TRUE.
+            cur = torch.stack(
+                [z[:, i - ctx + 1:i + 1] for i in start_indices], dim=1)
+            preds = []
+            for _ in range(max_horizon):
+                nxt = self.predict_next(
+                    cur.reshape(b * s, ctx * d)).reshape(b, s, d)
+                preds.append(nxt)
+                # Slide the window: drop the oldest embedding, append the
+                # PREDICTION (never a true future embedding).
+                cur = torch.cat([cur[:, :, 1:], nxt.unsqueeze(2)], dim=2)
+        return torch.stack(preds, dim=2)
+
+    def rollout_errors(self, z: torch.Tensor, max_horizon: int,
+                       start_indices: list[int] | None = None):
+        """Per-(start, horizon) prediction errors: (rollout, teacher-forced).
+
+        Both are (B, S, max_horizon) embedding MSEs against the true
+        embedding at the target frame, with identical starts and targets:
+          * rollout error -- the prediction came from recursively feeding
+            the model its own earlier predictions;
+          * teacher-forced error -- the prediction of the SAME target
+            frame made in one step from the TRUE context window ending
+            just before it (the ordinary v2 one-step setting). It carries
+            no compounding, so rollout-minus-teacher-forced isolates the
+            cost of the model's own errors feeding back.
+        """
+        b, t, d = z.shape
+        ctx = self.context
+        if start_indices is None:
+            start_indices = list(range(ctx - 1, t - max_horizon))
+        preds = self.rollout(z, max_horizon, start_indices)
+        targets = torch.stack(
+            [torch.stack([z[:, i + h + 1] for i in start_indices], dim=1)
+             for h in range(max_horizon)], dim=2)          # (B, S, H, D)
+        roll_err = ((preds - targets) ** 2).mean(dim=-1)   # (B, S, H)
+        with torch.no_grad():
+            win = context_windows(z, ctx)                  # (B, T-ctx, ctx*D)
+            tf_pred = self.predict_next(
+                win.reshape(-1, win.shape[-1])).reshape(b, t - ctx, d)
+            # Row j of tf_pred predicts z[:, j + ctx]; the target of
+            # (start i, horizon h) is frame i + h + 1 -> row i + h + 1 - ctx.
+            tf_err_all = ((tf_pred - z[:, ctx:]) ** 2).mean(dim=-1)
+            tf_err = torch.stack(
+                [torch.stack([tf_err_all[:, i + h + 1 - ctx]
+                              for i in start_indices], dim=1)
+                 for h in range(max_horizon)], dim=2)      # (B, S, H)
+        return roll_err, tf_err
+
+    def encode_sequence(self, frames: torch.Tensor) -> torch.Tensor:
+        """frames (B, T, C, H, W) -> true embeddings (B, T, D), no grad."""
+        b, t = frames.shape[0], frames.shape[1]
+        flat = frames.reshape(b * t, *frames.shape[2:])
+        with torch.no_grad():
+            return self.encode(flat).reshape(b, t, -1)
 
     def surprise_max(self, frames: torch.Tensor) -> torch.Tensor:
         """Worst single-transition error per sequence: (B,).

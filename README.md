@@ -89,15 +89,61 @@ Full v2 method, caveats and the context-options research are in
 [REPORT.md](REPORT.md) §8 and [docs/RESEARCH.md](docs/RESEARCH.md).
 Committed result files: `results/v1_results.json`, `results/v2_results.json`.
 
+## Results — v3: how far ahead can it imagine? (multi-step rollout)
+
+v2 learned to guess the **next second**. v3 asks: can it imagine a whole
+chain of seconds? **Rollout** means the model predicts the next summary,
+then feeds *its own guess* back in as if it were real, again and again —
+it never peeks at the true future frames. One-step prediction is guessing
+the next second; rollout is imagining a whole chain of seconds using only
+your own guesses, so **small errors pile up — that piling-up is called
+drift**. v3 is evaluation only (no new training): the v2 model, rolled
+out 1, 2, 4 and 8 steps, on the same held-out clips as v1/v2.
+
+**Drift — prediction error on normal clips (lower = imagining well):**
+
+| Steps ahead | Rollout error | Teacher-forced error* | Untrained rollout |
+|---|---|---|---|
+| 1 | 0.021 | 0.021 | 0.984 |
+| 2 | 0.062 | 0.020 | 0.986 |
+| 4 | 0.259 | 0.020 | 0.992 |
+| 8 | **0.922** | 0.022 | 0.992 |
+
+\*Teacher-forced = predicting the same frames one step at a time from the
+TRUE previous frames (the v2 setting). It stays flat at ~0.02, so the
+model's one-step physics is fine at every distance — the rollout blow-up
+is purely its own small errors compounding, ~44× by 8 steps.
+
+**Can rollout error still spot impossible events?** Scored on the same
+target frames (12–14) at every horizon, so only the distance changes:
+
+| Steps ahead | AUC | Impossible detected | False alarms | Untrained AUC |
+|---|---|---|---|---|
+| 1 | 0.820 | 0.703 | 0.188 | 0.566 |
+| 2 | 0.890 | 0.750 | 0.070 | 0.500 |
+| 4 | **0.948** | 0.859 | 0.086 | 0.415 |
+| 8 | 0.730 | 0.797 | **0.555** | 0.413 |
+
+The honest story: imagining a few steps ahead *helps* detection up to
+4 steps (the impossible event's consequences accumulate in the real clip
+while the rollout keeps following legal physics), then drift drowns the
+signal — by 8 steps the model is nearly as surprised by normal clips as
+by impossible ones, and the detector fires on 55% of normal clips. Its
+useful imagination horizon in this world is about **4 steps**. Full
+method, per-type numbers and caveats: [REPORT.md](REPORT.md) §9.
+Committed results: `results/v3_results.json` (reproduce:
+`make evaluate-v3`).
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 26 tests
+make test                         # 33 tests
 make train                        # v1: ~70 s on CPU -> artifacts/model.pt
 make evaluate                     # v1: -> artifacts/results.json
 make train-v2                     # v2: -> artifacts/v2/model.pt
 make evaluate-v2                  # v2: -> artifacts/v2/results.json
+make evaluate-v3                  # v3 rollout on the v2 model -> results/v3_results.json
 ```
 
 Or step by step: `python -m src.train`, then `python -m src.evaluate`
@@ -145,6 +191,7 @@ src/model.py      JEPA encoder/predictor, loss, pixel baseline
 src/metrics.py    AUC / threshold / accuracy
 src/train.py      train on possible sequences only
 src/evaluate.py   validation-thresholded held-out evaluation
+src/evaluate_rollout.py  v3 multi-step rollout evaluation (drift + detection)
 tests/            physics sanity, model shapes, metric correctness
 docs/RESEARCH.md  approaches considered and why this one won
 REPORT.md         the full report: method, results, weaknesses, roadmap
