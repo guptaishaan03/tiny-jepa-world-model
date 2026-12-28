@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5
 
 install:
 	pip install -r requirements.txt
@@ -40,6 +40,13 @@ evaluate-v4:
 # and results/xray_per_dim.csv.
 xray:
 	python -m src.xray
+
+# v5: gentle-dose sweep -- pre-registered arms A-D (rollout K/weight
+# variations), each scored on the v2 one-step, v3 rollout and X-ray
+# probe protocols. Writes results/v5_sweep_results.json; checkpoints
+# under artifacts/v5/<arm>/.
+sweep-v5:
+	python -m src.sweep_v5
 
 all: train evaluate
 

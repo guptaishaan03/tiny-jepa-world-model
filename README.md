@@ -204,11 +204,38 @@ which are the direction, which are blank?
   over the same 64 lines — with a gentle-dose rollout sweep as the
   cheap companion experiment.
 
+## Results — v5: full chilli vs a pinch of chilli (gentle-dose sweep)
+
+v4's rollout training was a full spoon of chilli: it steadied the
+imagination but dulled the taste (reversal 0.91 → 0.62). **v5 tries
+pinches instead** — four gentler doses of the same training,
+pre-registered before any run (arms and the winning bar written down
+in advance, REPORT.md §12), each scored on the same tests as v2–v4:
+
+| Dose (steps, strength) | Sharpness (AUC / reversal) | 8-step drift | Error growth |
+|---|---|---|---|
+| None (v2) | 0.986 / 0.91 | 0.922 | ×44 |
+| 4 steps, full strength | 0.983 / 0.91 | 0.861 | ×31 |
+| 8 steps, 0.3 strength | 0.973 / 0.53 | 0.505 | ×11 |
+| **4 steps, 0.3 strength** | **0.987 / 0.84** | **0.544** | ×21 |
+| 8 steps, 0.1 strength | 0.982 / 0.75 | 0.639 | ×17 |
+| 8 steps, full strength (v4) | 0.966 / 0.62 | 0.509 | ×6.8 |
+
+**Verdict, honestly:** under the bar set in advance, *no dose beats
+the trade-off* — so split-note is next, as the X-ray advised. But
+the 4-step, 0.3-strength pinch came close: it matches v2's overall
+score, keeps most of the sharpness, and cuts 8-step drift by 41% —
+it missed the pre-set bar on one number only (error growth ×21.4
+vs ×20 allowed), and we don't move bars after the race. Full
+pre-registration, tables and caveats: [REPORT.md](REPORT.md) §12.
+Committed results: `results/v5_sweep_results.json` (reproduce:
+`make sweep-v5`).
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 45 tests
+make test                         # 49 tests
 make train                        # v1: ~70 s on CPU -> artifacts/model.pt
 make evaluate                     # v1: -> artifacts/results.json
 make train-v2                     # v2: -> artifacts/v2/model.pt
@@ -217,6 +244,7 @@ make evaluate-v3                  # v3 rollout on the v2 model -> results/v3_res
 make train-v4                     # v4: rollout training -> artifacts/v4/
 make evaluate-v4                  # v4 rollout + one-step eval -> results/v4_results.json
 make xray                         # embedding X-ray (probes/drift/ablation) -> results/xray_results.json
+make sweep-v5                     # v5 gentle-dose sweep (trains arms A-D) -> results/v5_sweep_results.json
 ```
 
 Or step by step: `python -m src.train`, then `python -m src.evaluate`
@@ -267,6 +295,7 @@ src/evaluate.py   validation-thresholded held-out evaluation
 src/evaluate_rollout.py  v3 multi-step rollout evaluation (drift + detection)
 src/evaluate_v4.py       v4 evaluation: v3 rollout protocols + v2 one-step protocol
 src/xray.py              embedding X-ray: linear probes, per-dim drift, ablation
+src/sweep_v5.py          v5 gentle-dose sweep: pre-registered arms, decision rule
 tests/            physics sanity, model shapes, metric correctness
 docs/RESEARCH.md  approaches considered and why this one won
 REPORT.md         the full report: method, results, weaknesses, roadmap

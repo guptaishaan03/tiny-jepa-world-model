@@ -826,3 +826,140 @@ Reproduce with `make xray`. Committed results:
 weights) and `results/xray_per_dim.csv`; tests 45 passed (39 + 6
 new for the probe/ablation code). v1–v4 results and checkpoints
 untouched.
+
+## 12. v5 — the gentle-dose sweep (Dec 28, 2026)
+
+### 12.1 Pre-registration (written before any arm was trained)
+
+§10.5's hypothesis, which §11.6 kept alive: v4's dose (one-step loss
++ 1.0 × K=8 rollout loss) may simply have been too strong. A gentler
+dose might keep v2's sharpness while cutting drift partway. This
+section was pre-registered — arms and decision rule fixed in
+`src/sweep_v5.py` before the first training run, and no arm was
+added afterwards:
+
+- **Fixed for every arm:** the v2/v4 architecture (context=2,
+  204,160 params, 64-d embedding), the same world, splits and seeds
+  (train base 1000, val 2000, test 3000), 512 training clips,
+  30 epochs, Adam lr 2e-3, seed 0, gradient clipping to norm 1.0 on
+  the rollout path (as in v4). Only the rollout term varies.
+- **Endpoints, re-reported from saved results (not retrained):**
+  v2 (dose zero) and v4 (K=8, weight 1.0).
+- **Arm A:** K=4, weight 1.0. **Arm B:** K=8, weight 0.3.
+  **Arm C:** K=4, weight 0.3. **Arm D:** K=8, weight 0.1
+  (declared in advance, before any run, because compute allowed it).
+- **Decision rule:** an arm is a *better trade-off point than both
+  endpoints* iff, on the test split, **reversal ≥ 0.80 AND
+  mean-surprise AUC ≥ 0.975** (sharpness kept, v2 protocol) **AND
+  h=8 rollout drift ≤ 0.65 AND drift growth (h8/h1) ≤ ×20**
+  (drift cut, v3 shared-start protocol). If no arm meets both
+  halves, the verdict is that the gentle dose does not beat the
+  trade-off and split-note (§11.6) is next.
+- Every arm is scored on the identical three protocols: one-step
+  v2 evaluation, v3 rollout drift + fixed-target detection, and the
+  §11 X-ray velocity probe (R² of vx/vy read from the embedding
+  difference) as a wiring check. Detection thresholds come from
+  validation only, as always. Arm selection necessarily reads these
+  reported test metrics (as in §8/§10): the sweep varies *training*
+  hyperparameters fixed in advance, which is legitimate, but a
+  winning arm would be a promising point, not a proven optimum —
+  confirming it would need a second seed.
+
+Training times: A 69.9 s, B 73.8 s, C 69.5 s, D 73.5 s (CPU;
+endpoints for reference: v2 61.2 s, v4 125.0 s — v4 is slower
+because it unrolls 8 steps at full weight in every batch).
+
+### 12.2 Results — all arms, all protocols
+
+One-step sharpness (v2 protocol, mean scorer; max-scorer AUC in
+parentheses) and rollout drift (v3 shared-start protocol, possible
+clips):
+
+| Arm | Dose (K, w) | AUC mean (max) | Reversal | Overall det. | False alarms | Drift h1 | Drift h4 | Drift h8 | Growth ×(h8/h1) | Velocity R² vx / vy |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v2 (endpoint) | — | 0.986 (0.997) | 0.91 | 0.922 | 0.023 | 0.021 | 0.259 | 0.922 | ×44.4 | 0.581 / 0.743 |
+| A | 4, 1.0 | 0.983 (0.992) | 0.91 | 0.930 | 0.023 | 0.028 | 0.179 | 0.861 | ×31.1 | 0.792 / 0.723 |
+| B | 8, 0.3 | 0.973 (0.986) | 0.53 | 0.836 | 0.016 | 0.046 | 0.264 | 0.505 | ×10.9 | 0.774 / 0.723 |
+| C | 4, 0.3 | **0.987** (0.994) | 0.84 | 0.914 | 0.016 | 0.025 | 0.179 | 0.544 | ×21.4 | 0.693 / 0.728 |
+| D | 8, 0.1 | 0.982 (0.991) | 0.75 | 0.891 | 0.016 | 0.038 | 0.323 | 0.639 | ×16.6 | 0.650 / 0.718 |
+| v4 (endpoint) | 8, 1.0 | 0.966 (0.986) | 0.62 | 0.844 | 0.047 | 0.075 | 0.292 | 0.509 | ×6.8 | 0.752 / 0.712 |
+
+Fixed-target detection AUC by horizon (v3 protocol B):
+
+| Arm | h=1 | h=2 | h=4 | h=8 |
+|---|---|---|---|---|
+| v2 | 0.820 | 0.890 | 0.948 | 0.730 |
+| A | 0.815 | 0.907 | 0.936 | 0.688 |
+| B | 0.798 | 0.875 | 0.934 | 0.828 |
+| C | 0.805 | 0.886 | **0.950** | 0.797 |
+| D | 0.810 | 0.891 | 0.933 | **0.837** |
+| v4 | 0.794 | 0.858 | 0.922 | 0.823 |
+
+Per-type one-step detection (mean scorer) barely moves across arms
+except where noted: teleport 0.78 (v2) → 0.81 in *every* sweep arm
+(0.75 in v4), vanish and pass-through 1.00 everywhere; reversal is
+the type that pays for drift, as in §10.
+
+### 12.3 What the arms show
+
+- **K is the sharpness dial, weight is the drift dial — roughly.**
+  Both K=8 arms at reduced weight (B, D) cut h=8 drift to v4's
+  level (0.51 / 0.64) but still pay in reversal (0.53 / 0.75):
+  unrolling 8 steps seems to be what blurs the single-transition
+  signal, even at a tenth of the weight. Both K=4 arms keep
+  reversal (0.91 / 0.84) and cut h=4 drift by a third
+  (0.259 → 0.179), but only C also cuts h=8 drift substantially.
+- **Arm A is nearly free steadiness at h≤4 and nothing at h=8:**
+  full v2 sharpness (reversal 0.91, AUC 0.983) with h=4 drift down
+  31%, yet h=8 drift 0.861 — a 4-step-trained imagination still
+  falls apart at 8 steps, as expected.
+- **Arm C is the near-miss.** It *matches or beats v2 on AUC*
+  (0.987 vs 0.986), keeps reversal at 0.84, cuts h=8 drift from
+  0.922 to 0.544, and has the best h=4 detection AUC of any model
+  (0.950). It fails the pre-registered rule on exactly one
+  criterion: drift growth ×21.4 vs the declared ≤ ×20 — and that
+  ratio is inflated by C's very *low* h=1 error (0.025, close to
+  v2's 0.021), the denominator of the growth factor. We report
+  this exactly as it stands: **the rule was written before the
+  runs, so the rule stands** — C does not count as beating the
+  trade-off under it. Moving the threshold after seeing ×21.4
+  would be test-set tuning of the verdict itself.
+- **The wiring check (§11 probes) stays healthy in every arm:**
+  velocity reads out at R² 0.65–0.79 (vx) / 0.72–0.74 (vy) —
+  no arm lost the direction information; what changes is how the
+  predictor *uses* it over long rollouts, not whether it is on
+  the note.
+
+### 12.4 Verdict (per the pre-registered rule)
+
+**No arm met the rule, so the formal verdict is: the gentle dose
+does not beat the trade-off, and split-note (§11.6) is next.**
+That said, the sweep was not a null result. It mapped the
+trade-off curve: the dose-response is orderly (more/longer rollout
+training → less drift, less reversal), and arm C (K=4, weight 0.3)
+sits visibly closer to the corner than either endpoint — equal
+AUC to v2, reversal 0.84, h=8 drift cut 41%, growth the only
+missed bar, by 1.4×. If a single model had to ship today for a job
+mixing next-second spotting with ~4-step imagination, C is the
+configuration these numbers point to — labelled a *promising
+point from a single-seed sweep*, not a confirmed optimum. The
+structural fix the X-ray recommended remains untested: split-note.
+
+### 12.5 Caveats
+
+Single seed, single run per arm, as in every section so far; the
+arm-to-arm differences in reversal (32 clips per type) carry the
+usual small-sample noise, and B's 0.53 vs D's 0.75 at the same K
+shows how coarse that readout is. Two training details differ
+across the dose axis by construction (K changes the number of
+unrolled steps and hence compute per epoch). Cross-model absolute
+MSE comparisons carry the §10.5 different-embedding-space caution;
+growth factors and AUCs are the comparable quantities. Toy world,
+16-frame clips, CPU — the usual ceiling applies.
+
+Reproduce with `make sweep-v5` (trains arms A–D, ~6 min CPU).
+Committed results: `results/v5_sweep_results.json` (all arms, all
+protocols, pre-registration included); checkpoints and train logs
+under `artifacts/v5/<arm>/`; tests 49 passed (45 + 4 new for the
+pre-registered arm list and decision rule). v1–v4 results and
+checkpoints untouched.
