@@ -370,6 +370,35 @@ one the bars grade. Full pre-registration, tables and verdict:
 [REPORT.md](REPORT.md) §18. Committed results:
 `results/v9_results.json` (reproduce: `make all-v9`).
 
+## Results — v10: scale the gentle dose (a bigger kitchen, a bigger notebook)
+
+Same cook, same gentle recipe (v8-steady's pinch of rollout
+practice) — but four times the practice services (2,048 clips)
+and a notebook twice as wide (128 lines instead of 64). The
+exam, the targets and the bars do not move.
+
+Straight answer: **scale helps everything — and it is not
+enough.** One-step error falls 3.4× (0.038 vs v8-steady's
+0.127; the note now reads position at R² 0.9998), drift at
+8 steps improves to **0.823** (steady: 1.060) — the closest
+any model has come to the 0.65 bar, still 27% above it — and
+open-loop planning nearly doubles to **39/128**, clearing the
+2×-random half of the planning bar (needs 20) but not the
+half-of-oracle half (needs 64). Both bars fail, unmoved. The
+failures that remain land just as far away as ever (~10.6 px):
+scale converts borderline episodes, it does not rescue lost
+ones, and the misses do not concentrate in push-heavy
+episodes. The cost was ~3.5 extra training minutes.
+
+The secondary exam is the headline: with the tasting cook
+(MPC — re-plan after every real nudge), v10 reaches
+**123/128**, near the oracle's 128. The scaled model's
+short-horizon imagination plus feedback nearly saturates the
+task; what still fails is ten steps of *blind* imagination.
+Full pre-registration, tables and verdict: [REPORT.md](REPORT.md)
+§19. Committed results: `results/v10_results.json` (reproduce:
+`make all-v10`).
+
 ## Quickstart
 
 ```bash

@@ -2543,3 +2543,174 @@ probe discipline, same baselines, same bars.
 One configuration, one training run: if something is
 broken, the bug gets fixed and named; the recipe does not
 get iterated against the exam numbers.
+
+### 19.2 Method, as run
+
+Implemented in `src/train_v10.py` (`make train-v10`) with
+the scale package exactly as pre-registered — 2,048 clips
+from the base-31000 stream, `ActionJEPA(emb_dim=128)`,
+30 epochs (960 optimiser steps), the v8-steady loss
+(`action_jepa_rollout_loss` at K = 4, weight 0.3, clipping
+1.0) — and `src/evaluate_v10.py` (`make evaluate-v10`),
+which reuses §17's own exam functions and §18's drift/MPC
+harness. Training wall 303.8 s (v8-steady: 93.4 s); final
+training losses: one-step 0.035, rollout 0.130. Evaluation
+wall 54.2 s. Parameters 237,824 (steady: 204,800).
+
+**Harness check before believing any of it.** As declared
+in §19.1, the reproduction check was run *before* training
+through §17's own code (baselines exact, drift h8 to
+< 1e-9), and the evaluation re-ran it in full: planning
+random 10/128, no-op 8/128, oracle 128/128, v8 19/128 and
+v8-steady 21/128 all reproduce §17 exactly; both §17
+models' drift h8 match to < 1e-9; and v8-steady's MPC
+reproduces §18's 65/128. A per-episode anatomy pass
+independently reproduced v10's planning count (39) before
+its covariates were trusted. The v10 numbers below sit on
+a verified-identical exam.
+
+### 19.3 Results
+
+**Prediction (test base 33000, teacher-forced one-step
+MSE).** Scale is a rout here:
+
+| model | overall | push steps | no-op steps |
+|---|---|---|---|
+| v8 (conditioned) | 0.154 | 0.161 | 0.123 |
+| v8-steady | 0.127 | 0.132 | 0.108 |
+| **v10** | **0.038** | **0.038** | **0.035** |
+
+One-step error falls 3.4× against the best previous model,
+on push and no-op transitions alike, and the position probe
+reads v10's note at R² 0.9998 / 0.9999 (steady: 0.994 /
+0.999) — the wider notebook is nearly perfectly legible.
+
+**Drift under true actions (curve A, K = 8).** v10 is
+below v8-steady at *every* horizon — but the advantage
+erodes as the rollout lengthens:
+
+| h | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| v8-steady | 0.092 | 0.195 | 0.323 | 0.470 | 0.642 | 0.810 | 0.955 | 1.060 |
+| **v10** | **0.026** | **0.064** | **0.125** | **0.220** | **0.346** | **0.509** | **0.667** | **0.823** |
+
+At h = 1 v10 is 3.6× better; at h = 8 only 1.29× better
+(0.823 vs 1.060, −22%). Scale bought a far better starting
+point, not immunity from compounding: v10's error grows
+×32 from h = 1 to h = 8 (steady: ×11.5), because it starts
+so much lower. Curve B (K = 10) tells the same story at
+the planner's full horizon: h10 1.077 vs steady's 1.175.
+
+**Planning — primary exam (open loop, same 128
+episodes).**
+
+| planner | successes | rate |
+|---|---|---|
+| oracle | 128/128 | 100% |
+| **v10** | **39/128** | **30.5%** |
+| v8-steady | 21/128 | 16.4% |
+| v8 | 19/128 | 14.8% |
+| random | 10/128 | 7.8% |
+| no-op | 8/128 | 6.3% |
+
+Open-loop planning nearly doubles (21 → 39, 3.9× the
+random baseline). It clears the random half of bar (i)
+with room to spare and still falls well short of the
+oracle half (39 vs the required 64).
+
+**MPC — secondary (no bars).** With re-planning after
+every executed action, v10 reaches **123/128 (96.1%)**,
+mean final distance 1.79 px — against v8-steady's 65/128
+and 5.34 px under the identical loop. Read carefully:
+this is §18's different contract (the cook peeks at the
+real tray ten times), graded by no bar. What it shows is
+where the remaining open-loop gap lives: v10's short-
+horizon imagination is now good enough that one-step
+feedback nearly saturates the task — the open-loop
+failures are compounding over ten unobserved steps, not
+per-step ignorance.
+
+**Failure anatomy.** v10's 89 failures land a mean
+10.63 px from the goal centre (median 9.02) — no closer
+than v8's failures (11.94) or steady's (10.82), even
+though its predictions are 3.4× better. Scale converted
+borderline episodes into successes; the episodes it still
+fails, it fails just as lost. The failures do **not**
+concentrate where pushes dominate: the oracle's chosen
+sequences use the same mean number of pushes in v10's
+successes as in its failures (8.08 vs 8.08), the
+push-tercile split is flat-to-rising (≤8 pushes: 23/77;
+9 pushes: 9/37; 10 pushes: 7/14), and success by no-op-
+distance tercile is non-monotone (12/43, 18/42, 9/43).
+One blemish shared with v9: of the 8 episodes pure
+physics already solves, v10's planner still spoils 5
+(it succeeds on 3/8, vs 36/120 on episodes that need
+intervention).
+
+**Cost accounting.** The scale package cost +210 s of
+training over v8-steady (303.8 s vs 93.4 s) and +33k
+parameters. It bought: one-step MSE −70% (0.127 → 0.038),
+drift h8 −0.237 (1.060 → 0.823), open-loop planning
++18 successes (21 → 39), MPC +58 (65 → 123). Per unit:
+each additional open-loop success cost ~12 s of extra
+training; each 0.01 of drift-h8 reduction cost ~9 s.
+Cheap in absolute terms — this is a CPU toy — but the
+drift return per second is visibly diminishing: a 3.4×
+one-step gain converted into only a 1.29× h8 gain.
+
+### 19.4 Verdict (per the pre-registered bars)
+
+- **Bar (i) — planning: FAIL.** Random half: **pass**
+  (39/128 = 3.9× the random baseline, bar ≥ 20/128).
+  Oracle half: **fail** (39/128 = 30.5% of the oracle,
+  bar ≥ 64/128). The bar requires both.
+- **Bar (ii) — drift h8 ≤ 0.65: FAIL.** v10 scores
+  0.823 — the closest any model has come (v8 1.325,
+  v8-steady 1.060, v9 1.189), and still 27% above the bar.
+
+The honest summary: **scale helps everything, and it is
+not enough.** The recipe was indeed starved — four times
+the data and twice the notebook nearly doubled planning
+and cut one-step error by two-thirds — but the binding
+constraint has moved, not vanished: over a 10-step
+unobserved rollout, errors compound faster than scale so
+far shrinks them, and the failures that remain are not
+near-misses. The MPC number (123/128, secondary, no bar)
+marks the practical frontier of this model class in this
+world: pair the scaled gentle-dose model with feedback
+and the task is nearly solved; demand ten steps of blind
+imagination and no model yet built here passes.
+
+### 19.5 Caveats
+
+Single seed, single configuration, toy world — as
+throughout. The scale package is one point: data ×4 and
+width ×2 were declared together, so §19 cannot attribute
+the gains to data versus width separately (that ablation
+was deliberately not run — the package was the pre-
+registered intervention). One-step MSEs are compared
+across different embedding widths (64 vs 128); the MSE is
+a mean over dims, so the comparison is like-for-like as a
+per-dim average, but a wider note is also a different
+geometry — the drift and planning exams, which are
+width-agnostic behaviours, corroborate the improvement
+independently. MPC pairs with open-loop on episodes and
+goals but uses its own candidate stream (seed 44000, as
+in §18). The recipe was not iterated after these numbers
+were seen.
+
+Reproduce with `make all-v10` (trains ~304 s, evaluates
+~54 s). Committed results: `results/v10_results.json`
+(config, harness reproduction checks, prediction exam,
+both drift curves, probe R², primary planning exam with
+counts, failure anatomy with per-episode records, MPC
+exam, bar verdicts); checkpoint under `artifacts/v10/`;
+tests 98 passed (91 + 7 new: the pre-registered scale
+constants, train-stream disjointness from the eval bases,
+the stream-extension property — v10's first clips are
+bit-identical to a shorter draw from the same base — the
+128-d width end to end including the predictor's door, the
+gentle-dose loss finite and backpropagating at 128-d,
+planning through the shared harness at 128-d, and a tiny
+end-to-end v10 run writing a loadable checkpoint).
+v1–v9 results and checkpoints untouched.

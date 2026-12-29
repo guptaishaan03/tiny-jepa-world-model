@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9 train-v10 evaluate-v10 all-v10
 
 install:
 	pip install -r requirements.txt
@@ -121,3 +121,19 @@ evaluate-v9:
 	python -m src.evaluate_v9
 
 all-v9: train-v9 evaluate-v9
+
+# v10: scale the gentle dose -- v8-steady's recipe exactly (one-step
+# + arm-C rollout dose K=4, w=0.3, clip 1.0) with the S19.1 scale
+# package: 2,048 train clips (base-31000 stream extended), embedding
+# 128, 30 epochs / 960 steps. Evaluation reruns the S17/S18 exams
+# (prediction, drift curves A/B, the same 128-episode open-loop
+# planning exam through the S17 harness, with S17/S18 reproduction
+# checks) plus the secondary MPC exam for v10 and v8-steady.
+# Writes results/v10_results.json; checkpoints under artifacts/v10/.
+train-v10:
+	python -m src.train_v10
+
+evaluate-v10:
+	python -m src.evaluate_v10
+
+all-v10: train-v10 evaluate-v10

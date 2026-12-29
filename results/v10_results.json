@@ -1,0 +1,1352 @@
+{
+  "section": "S19 v10: scale the gentle dose",
+  "config": {
+    "scale_package": {
+      "n_train": 2048,
+      "emb_dim": 128,
+      "epochs": 30,
+      "optimiser_steps": 960,
+      "params": 237824
+    },
+    "recipe": "v8-steady exactly: one-step + rollout (K=4, w=0.3) + variance hinge, grad clip 1.0",
+    "rollout_steps": 4,
+    "rollout_weight": 0.3,
+    "grad_clip_norm": 1.0,
+    "horizon": 10,
+    "n_candidates": 256,
+    "n_episodes": 128,
+    "mpc_stream_seed": 44000,
+    "bases": {
+      "train": 31000,
+      "val": 32000,
+      "test": 33000,
+      "plan": 34000
+    },
+    "train_wall_seconds": 303.83473110198975,
+    "steady_train_wall_seconds": 93.42528510093689,
+    "final_pred_loss": 0.034971488697919995,
+    "final_rollout_loss": 0.13036579499021173
+  },
+  "harness_reproduction": {
+    "planning_vs_S17": {
+      "random": {
+        "this_run": 10,
+        "S17_published": 10
+      },
+      "noop": {
+        "this_run": 8,
+        "S17_published": 8
+      },
+      "oracle": {
+        "this_run": 128,
+        "S17_published": 128
+      },
+      "conditioned": {
+        "this_run": 19,
+        "S17_published": 19
+      },
+      "steady": {
+        "this_run": 21,
+        "S17_published": 21
+      }
+    },
+    "drift_curveA_h8_vs_S17": {
+      "conditioned": {
+        "this_run": 1.324542760848999,
+        "S17_published": 1.324542760848999
+      },
+      "steady": {
+        "this_run": 1.0600172281265259,
+        "S17_published": 1.0600172281265259
+      }
+    },
+    "mpc_steady_vs_S18": {
+      "this_run": 65,
+      "S18_published": 65
+    },
+    "all_match": true
+  },
+  "prediction_exam": {
+    "n_clips": 128,
+    "n_transitions": 1792,
+    "n_push_transitions": 1438,
+    "n_noop_transitions": 354,
+    "models": {
+      "conditioned": {
+        "overall_mse": 0.15395201742649078,
+        "push_mse": 0.16146951913833618,
+        "noop_mse": 0.1234147921204567
+      },
+      "steady": {
+        "overall_mse": 0.12727251648902893,
+        "push_mse": 0.13191111385822296,
+        "noop_mse": 0.10842987895011902
+      },
+      "v10": {
+        "overall_mse": 0.03759394958615303,
+        "push_mse": 0.03833065554499626,
+        "noop_mse": 0.03460133075714111
+      }
+    }
+  },
+  "drift_under_true_actions": {
+    "curveA_K8_S17_protocol": {
+      "conditioned": {
+        "horizons": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "mse_by_horizon": [
+          0.11305051296949387,
+          0.28716185688972473,
+          0.5381320118904114,
+          0.8099385499954224,
+          1.027586817741394,
+          1.170812964439392,
+          1.2608808279037476,
+          1.324542760848999
+        ],
+        "h8_mse": 1.324542760848999
+      },
+      "steady": {
+        "horizons": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "mse_by_horizon": [
+          0.09248294681310654,
+          0.19546031951904297,
+          0.32304826378822327,
+          0.4700196385383606,
+          0.6420727968215942,
+          0.8102607727050781,
+          0.9554389715194702,
+          1.0600172281265259
+        ],
+        "h8_mse": 1.0600172281265259
+      },
+      "v10": {
+        "horizons": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "mse_by_horizon": [
+          0.02588321827352047,
+          0.06353894621133804,
+          0.12491367012262344,
+          0.2198295295238495,
+          0.34585195779800415,
+          0.5093322992324829,
+          0.6667532920837402,
+          0.8231807351112366
+        ],
+        "h8_mse": 0.8231807351112366
+      }
+    },
+    "curveB_K10": {
+      "conditioned": {
+        "horizons": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "mse_by_horizon": [
+          0.09658141434192657,
+          0.24199137091636658,
+          0.467742919921875,
+          0.7552520036697388,
+          0.9999753832817078,
+          1.1557652950286865,
+          1.2565628290176392,
+          1.3196996450424194,
+          1.3525793552398682,
+          1.3890184164047241
+        ],
+        "h8_mse": 1.3196996450424194,
+        "h10_mse": 1.3890184164047241
+      },
+      "steady": {
+        "horizons": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "mse_by_horizon": [
+          0.08010099083185196,
+          0.15854515135288239,
+          0.2711905837059021,
+          0.41717013716697693,
+          0.5926815271377563,
+          0.7676558494567871,
+          0.9120806455612183,
+          1.020026445388794,
+          1.108268141746521,
+          1.1745121479034424
+        ],
+        "h8_mse": 1.020026445388794,
+        "h10_mse": 1.1745121479034424
+      },
+      "v10": {
+        "horizons": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "mse_by_horizon": [
+          0.021043237298727036,
+          0.04828093573451042,
+          0.10087709128856659,
+          0.1872180849313736,
+          0.3070104718208313,
+          0.4518919885158539,
+          0.6032396554946899,
+          0.7678844332695007,
+          0.9456567764282227,
+          1.077339768409729
+        ],
+        "h8_mse": 0.7678844332695007,
+        "h10_mse": 1.077339768409729
+      }
+    }
+  },
+  "probe_r2_on_validation": {
+    "conditioned": {
+      "x": 0.9887369265139668,
+      "y": 0.9981900882916912
+    },
+    "steady": {
+      "x": 0.9939121697744322,
+      "y": 0.9990673785733593
+    },
+    "v10": {
+      "x": 0.999827624664351,
+      "y": 0.9998540598625654
+    }
+  },
+  "probe_fit": {
+    "v10": {
+      "seed_base": 31000,
+      "n_frames_fit": 8192
+    }
+  },
+  "planning_exam_primary": {
+    "n_episodes": 128,
+    "horizon": 10,
+    "n_candidates": 256,
+    "planners": {
+      "conditioned": {
+        "successes": 19,
+        "success_rate": 0.1484375,
+        "mean_final_distance": 10.662564250106852,
+        "median_final_distance": 9.89399336583369,
+        "failure_mean_final_distance": 11.943341039410576,
+        "failure_median_final_distance": 11.260719555931788,
+        "n_failures": 109
+      },
+      "steady": {
+        "successes": 21,
+        "success_rate": 0.1640625,
+        "mean_final_distance": 9.543493404630848,
+        "median_final_distance": 9.045229905024666,
+        "failure_mean_final_distance": 10.823332371221998,
+        "failure_median_final_distance": 10.365005290624433,
+        "n_failures": 107
+      },
+      "v10": {
+        "successes": 39,
+        "success_rate": 0.3046875,
+        "mean_final_distance": 8.328953098749665,
+        "median_final_distance": 7.340065678497553,
+        "failure_mean_final_distance": 10.629960622007964,
+        "failure_median_final_distance": 9.017610416717835,
+        "n_failures": 89
+      },
+      "random": {
+        "successes": 10,
+        "success_rate": 0.078125,
+        "mean_final_distance": 13.213335939884917,
+        "median_final_distance": 12.33416885357868,
+        "failure_mean_final_distance": 14.056132450266091,
+        "failure_median_final_distance": 13.423957135614366,
+        "n_failures": 118
+      },
+      "noop": {
+        "successes": 8,
+        "success_rate": 0.0625,
+        "mean_final_distance": 14.909930931032326,
+        "median_final_distance": 15.199405926389009,
+        "failure_mean_final_distance": 15.661851691547463,
+        "failure_median_final_distance": 15.895014205611968,
+        "n_failures": 120
+      },
+      "oracle": {
+        "successes": 128,
+        "success_rate": 1.0,
+        "mean_final_distance": 1.026434603107435,
+        "median_final_distance": 0.9314088127576553,
+        "failure_mean_final_distance": null,
+        "failure_median_final_distance": null,
+        "n_failures": 0
+      }
+    }
+  },
+  "failure_anatomy": {
+    "n_episodes": 128,
+    "v10_successes": 39,
+    "failure_final_distance": {
+      "mean": 10.629960622007964,
+      "median": 9.017610416717835,
+      "q25": 6.906533866233132,
+      "q75": 12.963366286687224,
+      "n_failures": 89
+    },
+    "by_noop_outcome": {
+      "noop_already_succeeds": {
+        "n_episodes": 8,
+        "v10_successes": 3,
+        "v10_success_rate": 0.375
+      },
+      "noop_fails": {
+        "n_episodes": 120,
+        "v10_successes": 36,
+        "v10_success_rate": 0.3
+      }
+    },
+    "by_noop_distance_tercile": [
+      {
+        "noop_distance_range": [
+          0.0,
+          12.173484525540218
+        ],
+        "n_episodes": 43,
+        "v10_successes": 12,
+        "v10_success_rate": 0.27906976744186046
+      },
+      {
+        "noop_distance_range": [
+          12.173484525540218,
+          17.791153886878202
+        ],
+        "n_episodes": 42,
+        "v10_successes": 18,
+        "v10_success_rate": 0.42857142857142855
+      },
+      {
+        "noop_distance_range": [
+          17.791153886878202,
+          Infinity
+        ],
+        "n_episodes": 43,
+        "v10_successes": 9,
+        "v10_success_rate": 0.20930232558139536
+      }
+    ],
+    "by_oracle_push_tercile": [
+      {
+        "oracle_pushes_range": [
+          0.0,
+          8.0
+        ],
+        "n_episodes": 77,
+        "v10_successes": 23,
+        "v10_success_rate": 0.2987012987012987
+      },
+      {
+        "oracle_pushes_range": [
+          9.0,
+          9.0
+        ],
+        "n_episodes": 37,
+        "v10_successes": 9,
+        "v10_success_rate": 0.24324324324324326
+      },
+      {
+        "oracle_pushes_range": [
+          10.0,
+          Infinity
+        ],
+        "n_episodes": 14,
+        "v10_successes": 7,
+        "v10_success_rate": 0.5
+      }
+    ],
+    "oracle_pushes": {
+      "mean_in_v10_successes": 8.076923076923077,
+      "mean_in_v10_failures": 8.07865168539326
+    },
+    "records": [
+      {
+        "success": false,
+        "final_distance": 5.607103830887948,
+        "noop_success": false,
+        "noop_final_distance": 16.09053865466809,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 6.575720422575432,
+        "noop_success": false,
+        "noop_final_distance": 8.626591237256061,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 7.206516877461237,
+        "noop_success": false,
+        "noop_final_distance": 5.6059009905964885,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 10.927686675407148,
+        "noop_success": false,
+        "noop_final_distance": 21.535367845979824,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 11.29166628569748,
+        "noop_success": false,
+        "noop_final_distance": 20.6220979634528,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 3.5943168463108783,
+        "noop_success": false,
+        "noop_final_distance": 15.772520547023772,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 4.75694649882524,
+        "noop_success": false,
+        "noop_final_distance": 19.300170610612017,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 3.1622652718230464,
+        "noop_success": false,
+        "noop_final_distance": 11.712248517355873,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 6.868260220964665,
+        "noop_success": false,
+        "noop_final_distance": 25.888412311386023,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 9.544606236906244,
+        "noop_success": false,
+        "noop_final_distance": 17.8070068573031,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 5.425872165013215,
+        "noop_success": false,
+        "noop_final_distance": 18.966387541834468,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 11.627893298281228,
+        "noop_success": false,
+        "noop_final_distance": 8.394158045589483,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 1.637771222251918,
+        "noop_success": false,
+        "noop_final_distance": 11.840964128256022,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 4.112078426865806,
+        "noop_success": false,
+        "noop_final_distance": 17.860275152900062,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 12.406004735472353,
+        "noop_success": false,
+        "noop_final_distance": 12.091749519443704,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 5.943763175492072,
+        "noop_success": false,
+        "noop_final_distance": 14.799061831366064,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 8.048772726648478,
+        "noop_success": false,
+        "noop_final_distance": 6.342287723452172,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 2.2787245384773875,
+        "noop_success": false,
+        "noop_final_distance": 14.23018276632301,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 19.42613681324341,
+        "noop_success": false,
+        "noop_final_distance": 13.26692771246326,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 8.828751250443416,
+        "noop_success": false,
+        "noop_final_distance": 13.540343049697665,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 12.963366286687224,
+        "noop_success": false,
+        "noop_final_distance": 21.771423119627418,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 3.6794873242286084,
+        "noop_success": false,
+        "noop_final_distance": 15.204015656278587,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 3.131805640097062,
+        "noop_success": false,
+        "noop_final_distance": 19.651955535756624,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 5.707055065958064,
+        "noop_success": false,
+        "noop_final_distance": 18.86216759444724,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 12.186796567038892,
+        "noop_success": true,
+        "noop_final_distance": 4.299343117366755,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 1.923474971872929,
+        "noop_success": false,
+        "noop_final_distance": 17.24825929910506,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 3.422742722243083,
+        "noop_success": false,
+        "noop_final_distance": 19.473320979073186,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 10.022200321833413,
+        "noop_success": false,
+        "noop_final_distance": 19.666746995758647,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 4.256372847608458,
+        "noop_success": false,
+        "noop_final_distance": 21.056150057555815,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 5.742441995636316,
+        "noop_success": false,
+        "noop_final_distance": 10.422855138904353,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 16.90611532938881,
+        "noop_success": false,
+        "noop_final_distance": 29.076780351833612,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 11.530007925523917,
+        "noop_success": false,
+        "noop_final_distance": 18.193914990242618,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 2.9466874363754862,
+        "noop_success": true,
+        "noop_final_distance": 3.5729172831215923,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 7.61251885118238,
+        "noop_success": false,
+        "noop_final_distance": 23.402193811343242,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 7.606285211282885,
+        "noop_success": false,
+        "noop_final_distance": 22.124123938531923,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 16.808712613744245,
+        "noop_success": false,
+        "noop_final_distance": 6.892440255397084,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 5.768894678292965,
+        "noop_success": false,
+        "noop_final_distance": 9.625417659773499,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 8.098419696256803,
+        "noop_success": false,
+        "noop_final_distance": 16.954055157365772,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 8.017298144653004,
+        "noop_success": false,
+        "noop_final_distance": 22.543918483685744,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 8.991821884304835,
+        "noop_success": false,
+        "noop_final_distance": 16.401667633866076,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 3.3431870397276335,
+        "noop_success": false,
+        "noop_final_distance": 6.850402891421618,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 5.751567229722962,
+        "noop_success": false,
+        "noop_final_distance": 10.881079450210668,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 13.562196763413715,
+        "noop_success": false,
+        "noop_final_distance": 16.116329255969447,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 14.563788968065875,
+        "noop_success": true,
+        "noop_final_distance": 3.7738632841774487,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 9.556225799138033,
+        "noop_success": false,
+        "noop_final_distance": 24.715902301241453,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 2.6419032146366996,
+        "noop_success": false,
+        "noop_final_distance": 17.038123645049208,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 20.14820786337276,
+        "noop_success": false,
+        "noop_final_distance": 21.641108111019076,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 4.058510722772344,
+        "noop_success": false,
+        "noop_final_distance": 12.707473992973007,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 19.890542049713567,
+        "noop_success": false,
+        "noop_final_distance": 9.813333391389401,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 3.980055961279834,
+        "noop_success": false,
+        "noop_final_distance": 13.657668827102459,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 13.936517392342834,
+        "noop_success": false,
+        "noop_final_distance": 16.17827763964173,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 3.9019782980558047,
+        "noop_success": false,
+        "noop_final_distance": 15.194796196499432,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 6.070958416052353,
+        "noop_success": false,
+        "noop_final_distance": 23.623198100541753,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 7.47361447953387,
+        "noop_success": false,
+        "noop_final_distance": 13.75853631592035,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 12.57717001394688,
+        "noop_success": false,
+        "noop_final_distance": 10.890072558701725,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 19.459861446288567,
+        "noop_success": false,
+        "noop_final_distance": 9.089941670860762,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 21.17811712646963,
+        "noop_success": false,
+        "noop_final_distance": 7.693529317185154,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 19.987214238577852,
+        "noop_success": false,
+        "noop_final_distance": 14.903260423614752,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 5.555932283980966,
+        "noop_success": true,
+        "noop_final_distance": 3.198400974286809,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 11.673998320509813,
+        "noop_success": false,
+        "noop_final_distance": 6.8383207922436755,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 5.682697337352609,
+        "noop_success": false,
+        "noop_final_distance": 24.05094569680892,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 3.1924610931275197,
+        "noop_success": false,
+        "noop_final_distance": 16.728854310643147,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 6.5229076323275175,
+        "noop_success": false,
+        "noop_final_distance": 18.97964065435717,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 1.8875609488980654,
+        "noop_success": false,
+        "noop_final_distance": 8.886129127617549,
+        "oracle_pushes": 10
+      },
+      {
+        "success": true,
+        "final_distance": 1.4802258579521381,
+        "noop_success": true,
+        "noop_final_distance": 2.6925278177747285,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 6.271606344303704,
+        "noop_success": false,
+        "noop_final_distance": 14.02523001651593,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 8.614298796396206,
+        "noop_success": false,
+        "noop_final_distance": 8.747912810762074,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 0.7915255101549684,
+        "noop_success": false,
+        "noop_final_distance": 21.453429996711403,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 4.779786764301637,
+        "noop_success": false,
+        "noop_final_distance": 16.017507864200166,
+        "oracle_pushes": 10
+      },
+      {
+        "success": true,
+        "final_distance": 1.0824029971464666,
+        "noop_success": false,
+        "noop_final_distance": 10.913311032906432,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 15.447471288599125,
+        "noop_success": true,
+        "noop_final_distance": 2.849992229221222,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 9.384985618851237,
+        "noop_success": false,
+        "noop_final_distance": 9.577912782570278,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 14.283510269023228,
+        "noop_success": true,
+        "noop_final_distance": 4.3381502986524945,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 12.541933189237378,
+        "noop_success": false,
+        "noop_final_distance": 13.15571801971557,
+        "oracle_pushes": 10
+      },
+      {
+        "success": true,
+        "final_distance": 4.3645917688725575,
+        "noop_success": false,
+        "noop_final_distance": 17.276919770690576,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 3.598054853946423,
+        "noop_success": false,
+        "noop_final_distance": 16.498689122826686,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 1.1644201191034265,
+        "noop_success": false,
+        "noop_final_distance": 15.355234344398479,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 21.473681208816863,
+        "noop_success": false,
+        "noop_final_distance": 11.53682831499003,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 8.22536098680753,
+        "noop_success": false,
+        "noop_final_distance": 21.118115965418237,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 3.599825216158657,
+        "noop_success": false,
+        "noop_final_distance": 16.678076335720142,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 2.307291636924671,
+        "noop_success": false,
+        "noop_final_distance": 11.44767985487667,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 21.450552205529803,
+        "noop_success": false,
+        "noop_final_distance": 8.455704872737245,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 17.400217985423296,
+        "noop_success": false,
+        "noop_final_distance": 14.457340925158798,
+        "oracle_pushes": 6
+      },
+      {
+        "success": true,
+        "final_distance": 4.016155147184447,
+        "noop_success": false,
+        "noop_final_distance": 17.759447946028406,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 6.906533866233132,
+        "noop_success": false,
+        "noop_final_distance": 16.664801183922936,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 5.499587568306636,
+        "noop_success": false,
+        "noop_final_distance": 14.704883386807445,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 16.73143364306817,
+        "noop_success": false,
+        "noop_final_distance": 12.383868556598296,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 9.647196633947127,
+        "noop_success": false,
+        "noop_final_distance": 19.838511635180964,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 12.603880254716374,
+        "noop_success": false,
+        "noop_final_distance": 12.33695453773325,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 8.466585826146838,
+        "noop_success": false,
+        "noop_final_distance": 7.998533054446111,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 2.943124145112645,
+        "noop_success": false,
+        "noop_final_distance": 14.090921760820422,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 5.493510191263115,
+        "noop_success": false,
+        "noop_final_distance": 21.597480602482435,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 11.499161359970074,
+        "noop_success": false,
+        "noop_final_distance": 23.369905511942317,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 5.616272233627143,
+        "noop_success": false,
+        "noop_final_distance": 22.744078254795983,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 5.896235114532235,
+        "noop_success": false,
+        "noop_final_distance": 16.0971008469583,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 11.042581526491439,
+        "noop_success": false,
+        "noop_final_distance": 10.632367911737449,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 8.965294935873517,
+        "noop_success": false,
+        "noop_final_distance": 10.348737130579543,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 4.066862231186194,
+        "noop_success": false,
+        "noop_final_distance": 22.646363524630225,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 12.95775167486774,
+        "noop_success": false,
+        "noop_final_distance": 18.920326140813295,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 3.21512547649808,
+        "noop_success": true,
+        "noop_final_distance": 4.32376118184126,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 18.517758099951394,
+        "noop_success": false,
+        "noop_final_distance": 20.444446309531266,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 18.708544300015284,
+        "noop_success": false,
+        "noop_final_distance": 22.407454498001737,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 9.434246708191193,
+        "noop_success": false,
+        "noop_final_distance": 19.18572906775095,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 5.120110313440179,
+        "noop_success": false,
+        "noop_final_distance": 9.12097477828414,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 2.1791381976409845,
+        "noop_success": false,
+        "noop_final_distance": 14.454288755065154,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 14.893027270856768,
+        "noop_success": false,
+        "noop_final_distance": 9.413200580756635,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 9.017610416717835,
+        "noop_success": false,
+        "noop_final_distance": 16.786890949934506,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 3.694339190733459,
+        "noop_success": false,
+        "noop_final_distance": 8.95589997941915,
+        "oracle_pushes": 6
+      },
+      {
+        "success": false,
+        "final_distance": 5.139578031723976,
+        "noop_success": false,
+        "noop_final_distance": 26.66702614792237,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 8.612535884055447,
+        "noop_success": false,
+        "noop_final_distance": 13.175775758214746,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 18.08511215217253,
+        "noop_success": false,
+        "noop_final_distance": 25.696215070530762,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 4.327039620129424,
+        "noop_success": false,
+        "noop_final_distance": 23.14819453399309,
+        "oracle_pushes": 8
+      },
+      {
+        "success": true,
+        "final_distance": 1.7461700831686113,
+        "noop_success": false,
+        "noop_final_distance": 20.342218792211835,
+        "oracle_pushes": 6
+      },
+      {
+        "success": true,
+        "final_distance": 2.7358341162649165,
+        "noop_success": false,
+        "noop_final_distance": 24.638325481853965,
+        "oracle_pushes": 10
+      },
+      {
+        "success": false,
+        "final_distance": 8.657737592126043,
+        "noop_success": false,
+        "noop_final_distance": 15.306633131588255,
+        "oracle_pushes": 10
+      },
+      {
+        "success": true,
+        "final_distance": 3.8148407886428632,
+        "noop_success": false,
+        "noop_final_distance": 6.9284604453848,
+        "oracle_pushes": 7
+      },
+      {
+        "success": true,
+        "final_distance": 2.5312545378056015,
+        "noop_success": false,
+        "noop_final_distance": 11.839665669260434,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 9.453138277942319,
+        "noop_success": false,
+        "noop_final_distance": 13.326004376562937,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 7.0381532409571435,
+        "noop_success": false,
+        "noop_final_distance": 20.283149024931397,
+        "oracle_pushes": 9
+      },
+      {
+        "success": true,
+        "final_distance": 4.841076782253471,
+        "noop_success": false,
+        "noop_final_distance": 23.267708967938447,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 12.670233572996784,
+        "noop_success": false,
+        "noop_final_distance": 8.552648252481466,
+        "oracle_pushes": 9
+      },
+      {
+        "success": false,
+        "final_distance": 13.244447302984206,
+        "noop_success": false,
+        "noop_final_distance": 18.349877554455723,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 8.884784834944181,
+        "noop_success": false,
+        "noop_final_distance": 6.0960499643863315,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 7.7084569582203315,
+        "noop_success": false,
+        "noop_final_distance": 6.920894020159651,
+        "oracle_pushes": 7
+      },
+      {
+        "success": false,
+        "final_distance": 8.649395088344036,
+        "noop_success": false,
+        "noop_final_distance": 12.662044134353158,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 7.676818542774987,
+        "noop_success": false,
+        "noop_final_distance": 18.064547586263544,
+        "oracle_pushes": 8
+      },
+      {
+        "success": false,
+        "final_distance": 8.484506126700131,
+        "noop_success": false,
+        "noop_final_distance": 14.734867865535628,
+        "oracle_pushes": 6
+      },
+      {
+        "success": true,
+        "final_distance": 3.2205364890631984,
+        "noop_success": false,
+        "noop_final_distance": 16.701592936728424,
+        "oracle_pushes": 8
+      }
+    ]
+  },
+  "mpc_secondary": {
+    "v10": {
+      "successes": 123,
+      "success_rate": 0.9609375,
+      "mean_final_distance": 1.7889766667471707,
+      "median_final_distance": 1.2618732514241793,
+      "failure_mean_final_distance": 5.202942420741712,
+      "n_failures": 5
+    },
+    "steady": {
+      "successes": 65,
+      "success_rate": 0.5078125,
+      "mean_final_distance": 5.34055964373774,
+      "median_final_distance": 4.644726747156853,
+      "failure_mean_final_distance": 8.29200482218419,
+      "n_failures": 63
+    }
+  },
+  "bars": {
+    "i_planning": {
+      "rule": "v10 open-loop successes >= 2x random baseline (>= 20/128 given random = 10/128) AND >= 50% of oracle (>= 64/128 given oracle = 128/128) (S19.1 = S17 bar (ii))",
+      "v10_successes": 39,
+      "v10_rate": 0.3046875,
+      "random_successes": 10,
+      "oracle_successes": 128,
+      "pass_random": true,
+      "pass_oracle": false,
+      "pass": false
+    },
+    "ii_drift_h8": {
+      "rule": "v10 drift under true actions at h=8 <= 0.65 (curve A, test base 33000)",
+      "v10_h8_mse": 0.8231807351112366,
+      "steady_h8_mse": 1.0600172281265259,
+      "pass": false
+    }
+  },
+  "eval_wall_seconds": 54.177080392837524
+}
