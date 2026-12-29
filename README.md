@@ -314,6 +314,33 @@ pre-registration, tables and verdict: [REPORT.md](REPORT.md) §16.
 Committed results: `results/v7_results.json` (reproduce:
 `make all-v7`).
 
+## Results — v8: give the trainee a hand (act and plan)
+
+Until now the trainee only watched. v8 gives him a hand: every
+second he can **nudge the ball** — left, right, up, down — or leave
+it alone. The predictor now sees the nudge as well as the last two
+notes, and learns on shifts where the nudges come at random. Then
+the real exam: we name a target square, he imagines 256 nudge-plans
+in his head, picks the one whose imagined ending lands closest to
+the target, and carries it out for real.
+
+Straight answer: **the hand works; the imagination isn't good
+enough yet.** Knowing the nudge cuts his next-second error on
+pushed steps by 38% versus an identical model that can't see the
+nudge (0.161 vs 0.261) — the action channel is real. But his
+one-step error is 0.154 overall, five times the passive world's
+~0.02: the pushed world is simply harder to predict. And planning
+exposes it — over 128 episodes he lands in the target square
+**19 times (14.8%)**, versus 10 for random nudging and **128 out
+of 128** for a cheat who plans with the real physics. The search
+is fine and every target was reachable; the imagined futures are
+wrong by ~12 px after 10 steps of guessing from his own guesses.
+A steadier variant (rollout-trained) does a little better
+everywhere — 21/128 — and changes no verdict. Full
+pre-registration, tables and verdict: [REPORT.md](REPORT.md) §17.
+Committed results: `results/v8_results.json` (reproduce:
+`make all-v8`).
+
 ## Quickstart
 
 ```bash

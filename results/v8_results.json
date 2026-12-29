@@ -1,0 +1,205 @@
+{
+  "section": "S17 v8: action-conditioned JEPA + planning",
+  "config": {
+    "impulse": 1.5,
+    "horizon": 10,
+    "n_candidates": 256,
+    "n_episodes": 128,
+    "bases": {
+      "train": 31000,
+      "val": 32000,
+      "test": 33000,
+      "plan": 34000
+    },
+    "variants": {
+      "conditioned": {
+        "params": 204800,
+        "train_wall_seconds": 81.02812480926514,
+        "final_pred_loss": 0.15175587683916092
+      },
+      "steady": {
+        "params": 204800,
+        "train_wall_seconds": 93.42528510093689,
+        "final_pred_loss": 0.13118959218263626
+      },
+      "blind": {
+        "params": 204160,
+        "train_wall_seconds": 64.10571384429932,
+        "final_pred_loss": 0.23342879675328732
+      }
+    }
+  },
+  "prediction_exam": {
+    "n_clips": 128,
+    "n_transitions": 1792,
+    "n_push_transitions": 1438,
+    "n_noop_transitions": 354,
+    "models": {
+      "conditioned": {
+        "overall_mse": 0.15395201742649078,
+        "push_mse": 0.16146951913833618,
+        "noop_mse": 0.1234147921204567
+      },
+      "steady": {
+        "overall_mse": 0.12727251648902893,
+        "push_mse": 0.13191111385822296,
+        "noop_mse": 0.10842987895011902
+      },
+      "blind": {
+        "overall_mse": 0.23904085159301758,
+        "push_mse": 0.2605692148208618,
+        "noop_mse": 0.15158946812152863
+      }
+    }
+  },
+  "drift_under_true_actions": {
+    "conditioned": {
+      "horizons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "mse_by_horizon": [
+        0.11305051296949387,
+        0.28716185688972473,
+        0.5381320118904114,
+        0.8099385499954224,
+        1.027586817741394,
+        1.170812964439392,
+        1.2608808279037476,
+        1.324542760848999
+      ],
+      "h8_mse": 1.324542760848999
+    },
+    "steady": {
+      "horizons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "mse_by_horizon": [
+        0.09248294681310654,
+        0.19546031951904297,
+        0.32304826378822327,
+        0.4700196385383606,
+        0.6420727968215942,
+        0.8102607727050781,
+        0.9554389715194702,
+        1.0600172281265259
+      ],
+      "h8_mse": 1.0600172281265259
+    }
+  },
+  "probe_r2_on_validation": {
+    "conditioned": {
+      "x": 0.9887369265139668,
+      "y": 0.9981900882916912
+    },
+    "steady": {
+      "x": 0.9939121697744322,
+      "y": 0.9990673785733593
+    }
+  },
+  "probe_fit": {
+    "conditioned": {
+      "seed_base": 31000,
+      "n_frames_fit": 8192
+    },
+    "steady": {
+      "seed_base": 31000,
+      "n_frames_fit": 8192
+    }
+  },
+  "planning_exam": {
+    "n_episodes": 128,
+    "horizon": 10,
+    "n_candidates": 256,
+    "planners": {
+      "conditioned": {
+        "successes": 19,
+        "success_rate": 0.1484375,
+        "mean_final_distance": 10.662564250106852,
+        "median_final_distance": 9.89399336583369,
+        "failure_mean_final_distance": 11.943341039410576,
+        "failure_median_final_distance": 11.260719555931788,
+        "n_failures": 109
+      },
+      "steady": {
+        "successes": 21,
+        "success_rate": 0.1640625,
+        "mean_final_distance": 9.543493404630848,
+        "median_final_distance": 9.045229905024666,
+        "failure_mean_final_distance": 10.823332371221998,
+        "failure_median_final_distance": 10.365005290624433,
+        "n_failures": 107
+      },
+      "random": {
+        "successes": 10,
+        "success_rate": 0.078125,
+        "mean_final_distance": 13.213335939884917,
+        "median_final_distance": 12.33416885357868,
+        "failure_mean_final_distance": 14.056132450266091,
+        "failure_median_final_distance": 13.423957135614366,
+        "n_failures": 118
+      },
+      "noop": {
+        "successes": 8,
+        "success_rate": 0.0625,
+        "mean_final_distance": 14.909930931032326,
+        "median_final_distance": 15.199405926389009,
+        "failure_mean_final_distance": 15.661851691547463,
+        "failure_median_final_distance": 15.895014205611968,
+        "n_failures": 120
+      },
+      "oracle": {
+        "successes": 128,
+        "success_rate": 1.0,
+        "mean_final_distance": 1.026434603107435,
+        "median_final_distance": 0.9314088127576553,
+        "failure_mean_final_distance": null,
+        "failure_median_final_distance": null,
+        "n_failures": 0
+      }
+    }
+  },
+  "bars": {
+    "i_a_action_matters": {
+      "rule": "v8 push-transition MSE < blind push-transition MSE (test base 33000)",
+      "v8_push_mse": 0.16146951913833618,
+      "blind_push_mse": 0.2605692148208618,
+      "pass": true
+    },
+    "i_b_absolute_anchor": {
+      "rule": "v8 overall one-step MSE <= 0.03 (1.5x v2's ~0.02)",
+      "v8_overall_mse": 0.15395201742649078,
+      "pass": false
+    },
+    "ii_planning": {
+      "rule": "v8 success >= 2x random AND >= 50% of oracle (128 episodes)",
+      "v8_rate": 0.1484375,
+      "random_rate": 0.078125,
+      "oracle_rate": 1.0,
+      "pass_random": false,
+      "pass_oracle": false,
+      "pass": false
+    },
+    "ii_planning_steady_secondary": {
+      "rule": "v8-steady vs the same two numbers (secondary reading, S17.1)",
+      "steady_rate": 0.1640625,
+      "pass_random": true,
+      "pass_oracle": false,
+      "pass": false
+    }
+  },
+  "eval_wall_seconds": 10.963860034942627
+}

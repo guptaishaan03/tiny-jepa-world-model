@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8
 
 install:
 	pip install -r requirements.txt
@@ -90,3 +90,19 @@ evaluate-v7:
 	python -m src.evaluate_v7
 
 all-v7: train-v7 evaluate-v7
+
+# v8: action-conditioned JEPA + planning -- the interactive world
+# (random-policy clips, base 31000), three pre-registered variants
+# (conditioned / steady arm-C dose / blind control). Evaluation runs
+# the prediction exam (base 33000) and the 128-episode planning
+# exam (base 34000) vs random / no-op / oracle baselines. Writes
+# results/v8_results.json; checkpoints under artifacts/v8/<variant>/.
+train-v8:
+	python -m src.train_v8 --variant conditioned
+	python -m src.train_v8 --variant steady
+	python -m src.train_v8 --variant blind
+
+evaluate-v8:
+	python -m src.evaluate_v8
+
+all-v8: train-v8 evaluate-v8

@@ -169,12 +169,22 @@ is a 32×32 ball in a box.
    neither side of its pre-registered rule holds — sharp reversal
    0.81 vs the 0.85 bar, steady growth ×23.0 vs the ×20 bar — two
    near-misses, reported as such).**
-2. **Action-conditioned predictor**: give the predictor an action
+2. ~~**Action-conditioned predictor**: give the predictor an action
    ("nudge left") and train it to predict the resulting embedding — the
-   step from world model to *planning*, as in V-JEPA 2-AC.
-3. **Planning demo**: use the model to choose actions that reach a goal
+   step from world model to *planning*, as in V-JEPA 2-AC.~~
+   **Done — see §17 (v8). The action channel demonstrably works
+   (push-step MSE 0.161 vs the action-blind control's 0.261), but
+   the interactive world is ~5× less predictable than the passive
+   one (overall one-step MSE 0.154 vs the ≤ 0.030 bar).**
+3. ~~**Planning demo**: use the model to choose actions that reach a goal
    frame (model-predictive control in embedding space) and report success
-   rate vs a pixel-model planner.
+   rate vs a pixel-model planner.~~
+   **Done — see §17 (v8), with the comparison run against random,
+   no-op and true-simulator-oracle planners instead of a pixel
+   planner (declared in §17.1). Learned planner 19/128 (14.8%),
+   steady variant 21/128, random 10/128, oracle 128/128: the
+   search is fine, the imagined futures are not yet accurate
+   enough to act on. Bar (ii) failed.**
 4. **Real video**: swap the generator for V-JEPA 2 features on real clips
    and run an IntPhys-style evaluation — the point where this toy's claims
    get tested against the real benchmark.
@@ -1931,3 +1941,147 @@ caveat, as throughout.
 One configuration per model, one training run each: if something
 is broken, the bug gets fixed and named; the recipes do not get
 iterated against the exam numbers.
+
+### 17.2 Method, as run
+
+Implemented in `src/interactive.py` (the interactive world —
+`src/data.py` untouched, pinned by a test), `src/action_model.py`
+(ActionJEPA, the action-conditioned and action-blind predictors,
+the action-conditioned rollout), `src/train_v8.py`
+(`make train-v8`) and `src/planner.py` + `src/evaluate_v8.py`
+(`make evaluate-v8`). Exactly the §17.1 design: impulse 1.5,
+uniform random policy, bases 31000/32000/33000/34000, H = 10,
+N = 256 candidates shared per episode, goal centre U[6, 26]²,
+target half-side 4 px, ridge probe (α = 1.0) fitted per model on
+the train split only. Parameters: 204,800 (conditioned and
+steady), 204,160 (blind — the difference is exactly the one-hot
+width of the first layer). Training walls: conditioned 81.0 s,
+steady 93.4 s, blind 64.1 s; final training pred-losses 0.152 /
+0.131 (steady rollout loss 0.334) / 0.233. Evaluation wall 11.0 s.
+
+**Bug check before believing any of it.** The conditioned model's
+first numbers looked high next to v2's ~0.02, so before training
+the other variants the action alignment was audited with a
+counterfactual: predict every test transition five times, once
+with each action, and compare. For every action a, predicting
+with a is far better exactly on the transitions whose true action
+is a (errors 0.123 / 0.130 / 0.141 / 0.194 / 0.184 for
+a = 0…4) than on all other transitions (0.249 / 0.256 / 0.251 /
+0.399 / 0.399). A shifted or ignored action channel cannot
+produce that pattern: the wiring is right, and the model really
+does use the push. What remains is genuine difficulty, reported
+as such below — the recipe was not iterated.
+
+### 17.3 Results
+
+**Prediction exam** — teacher-forced one-step embedding MSE,
+test base 33000 (128 clips, 1,792 transitions: 1,438 push,
+354 no-op):
+
+| model | overall | push steps | no-op steps |
+|---|---|---|---|
+| v8 (conditioned) | 0.154 | 0.161 | 0.123 |
+| v8-steady | **0.127** | **0.132** | **0.108** |
+| v8-blind (control) | 0.239 | 0.261 | 0.152 |
+
+The action channel is worth a 38% error cut on push steps
+(0.161 vs 0.261) and 19% on no-op steps (0.123 vs 0.152 — the
+blind model cannot even be sure a step *was* a no-op). But the
+absolute level is the story: the interactive world is ~5× less
+predictable to this recipe than the passive world was (v2:
+~0.02). The pushed ball random-walks its velocity, visits faster
+states and more wall bounces, and each context has five possible
+continuations distinguished only by a 5-d one-hot in a 133-d
+input. v8-steady is the better predictor at every horizon —
+rollout drift under the clips' true future actions (embedding
+MSE, h = 1…8): steady 0.093 / 0.196 / 0.323 / 0.470 / 0.642 /
+0.810 / 0.955 / **1.060** vs conditioned 0.113 / 0.287 / 0.538 /
+0.810 / 1.028 / 1.171 / 1.261 / **1.325**. The arm-C dose helps
+here just as §10–§13 said it should; it does not close the gap
+to the passive world.
+
+**Probes.** Position reads off both notes almost perfectly
+(validation R²: conditioned x 0.989, y 0.998; steady x 0.994,
+y 0.999). Whatever goes wrong in planning, it is not the probe:
+the imagined positions are wrong, not misread.
+
+**Planning exam** — 128 episodes, success = ball centre inside
+the 8×8 target square at s₁₁ in the real simulator:
+
+| planner | successes | rate | mean final dist | failure mean dist |
+|---|---|---|---|---|
+| **oracle** (true sim) | 128/128 | 1.000 | 1.03 px | — |
+| v8-steady | 21/128 | 0.164 | 9.54 px | 10.8 px |
+| v8 | 19/128 | 0.148 | 10.66 px | 11.9 px |
+| random actions | 10/128 | 0.078 | 13.21 px | 14.1 px |
+| no-op | 8/128 | 0.063 | 14.91 px | 15.7 px |
+
+The oracle's clean sweep is the diagnostic that matters: with
+the same 256 candidates and the same scoring rule, every goal
+was reachable and findable — the *search* is not the bottleneck,
+and no goal was impossible. The learned planners do beat doing
+nothing and beat chance (v8: 1.90× random; steady: 2.10×), so
+the imagination carries real signal. But their failures are not
+near-misses: a failed v8 plan ends a mean 11.9 px from the goal
+centre (median 11.3) in a 32 px box — after 10 steps of feeding
+itself predictions in a world where even one step costs 0.15
+MSE, the imagined ending is simply somewhere else. Steady's
+failures land a little closer (10.8 px), in line with its lower
+drift, and change no verdict.
+
+### 17.4 Verdict (per the pre-registered bars)
+
+- **Bar (i-a) — the action must matter: PASS.** v8's
+  push-transition MSE 0.161 < the blind control's 0.261, on the
+  same transitions. The action channel demonstrably does work.
+- **Bar (i-b) — absolute anchor: FAIL.** v8's overall one-step
+  MSE is 0.154 against the ≤ 0.030 bar (1.5× v2's passive-world
+  ~0.02). The anchor assumed the pushed world, *given* the
+  action, would be about as predictable as the passive world.
+  It is not, for this recipe at this scale — measured, not
+  explained away.
+- **Bar (ii) — planning: FAIL.** v8 succeeds on 14.8% of
+  episodes: 1.90× the random baseline (bar: ≥ 2×) and 14.8% of
+  the oracle's rate (bar: ≥ 50%). v8-steady's secondary reading:
+  2.10× random (that half passes), 16.4% of oracle (fails).
+
+Net: v8 is a working action-conditioned world model whose
+one-step predictions respect the action — and a planner that
+cannot yet plan. The step from *critic* to *planner* is exactly
+where this toy's model quality runs out: one-step competence
+(0.13–0.15 MSE) compounds over a 10-step imagination into
+endings ~11 px from where the model believed they would be,
+while the oracle shows the task itself was always solvable.
+That is the same lesson as §9 (drift), one level up: prediction
+errors you can tolerate when spotting tricks are fatal when you
+must *act* on the imagined future.
+
+### 17.5 Caveats
+
+Single seed, single configuration per model, toy world — as
+throughout. The (i-b) anchor imports a number (~0.02) from a
+*different* (passive) world; it was pre-registered that way
+deliberately, and its failure measures the difficulty gap
+between the worlds as much as the model. The planning exam's
+256-candidate shooting is weak search by design (§17.1): the
+oracle control shows stronger search would not have rescued
+the learned planners here — their chosen sequences were executed
+and missed by ~11 px, a model-error signature, not a
+search-coverage one. Nothing was retrained or reconfigured
+after these numbers were seen.
+
+Reproduce with `make all-v8` (trains ~4 min total, evaluates
+~11 s). Committed results: `results/v8_results.json`
+(pre-registration summary, prediction exam, drift curves,
+probe R², planning exam with counts, bar verdicts);
+checkpoints under `artifacts/v8/<variant>/`; tests 85 passed
+(70 + 15 new: action determinism/divergence, push continuity —
+the position change a push causes is exactly impulse-sized,
+never a teleport — the blind control's bit-identical outputs
+under different actions, transition-action alignment, rollout
+first-step identity, probe-fit base pinned to the train split,
+the learned planner's source containing no simulator call and
+its choice matching an independent rollout, the vectorised
+oracle step matching the scalar step, and the passive
+generator's pinned trajectory proving src/data.py untouched).
+v1–v7 results and checkpoints untouched.
