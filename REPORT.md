@@ -1331,3 +1331,198 @@ paper / code / weights = verified; anything else is a claim.
   independently* — is a good plain-language version of it. As of this
   note (Dec 28, 2026), the claim's status is unchanged: **not
   verified.**
+
+## 15. Tidy-up — second seeds and a bigger test (Dec 28, 2026)
+
+### 15.1 Pre-registered analysis plan (written before any run below)
+
+Every headline number in §8–§13 rests on **one** training seed (seed
+0) and a test split of 128 possible + 128 impossible clips (32 per
+type). Two of the project's most interesting results are near-misses
+inside that noise: arm C's drift growth ×21.4 against a ≤×20 bar
+(§12), and v6's sharp reversal 0.81 against a ≥0.85 bar with steady
+growth ×23.0 against ≤×20 (§13). This section is a robustness study
+of the models that already exist — **no new architectures, no
+hyperparameter changes, no bar-moving** — designed to answer one
+question: which of those near-misses are real, and which were
+seed/clip noise?
+
+**Models (the three contenders, recipes unchanged):**
+
+1. **v2** — context=2, one-step training only (§8).
+2. **Arm C** — context=2 + rollout loss K=4, weight 0.3, gradient
+   clipping (§12).
+3. **v6 split-note** — 32/32 split, sharp half one-step only, steady
+   half arm-C dose, gradient isolation (§13).
+
+**Second seed.** Each contender is retrained with training seed 1
+and data seed bases shifted by exactly +10000 relative to the seed-0
+runs: train base 11000 (seed 0: 1000), and its own validation/test
+analogues at bases 12000 / 13000 (seed 0: 2000 / 3000). Seed-1 models
+therefore see entirely different training clips. Everything else —
+512 train clips, 30 epochs, Adam lr 2e-3, batch 64 — is identical.
+
+**Big test set.** A new held-out split, disjoint from every prior
+split (bases 1000–3000 and 11000–13000): **512 possible + 512
+impossible clips (128 per type), generation base 23000**, with a
+matching enlarged validation split (**256 possible + 256 impossible,
+base 22000**) used *only* to choose detection thresholds for the
+big-test evaluation. All six checkpoints (3 models × 2 seeds) are
+evaluated on this same big test.
+
+**Evaluations per checkpoint:**
+
+- seed-0 checkpoints on the *original* splits (val 2000 / test 3000)
+  through this study's code path — a sanity check that they
+  reproduce their published numbers;
+- seed-1 checkpoints on their *own* splits (val 12000 / test 13000,
+  128 + 128) — the seed-1 analogue of the original protocol;
+- every checkpoint on the *big test* (thresholds from the enlarged
+  validation, base 22000).
+
+**Metrics (identical protocols to §8/§9/§13):** one-step AUC
+(mean/max), per-type detection (reversal is the headline), overall
+detection, false alarms; rollout drift at h = 1/2/4/8 plus the growth
+factor h8/h1, and fixed-target detection AUC by horizon. For v6,
+sharp / steady / combined are reported as in §13.
+
+**Reading rule (declared in advance).** A near-miss *holds* if the
+quantity lands on the same side of its old bar in **both** seeds on
+the big test; it *flips* if it lands on the other side in either.
+Headline numbers for these three models are henceforth reported as
+**two-seed means with ranges**, never a single seed. The old
+pre-registrations (§12, §13) are *not* re-judged on this new data:
+their verdicts stand as recorded. What this section reports is where
+the same quantities measure on a second seed and a 4× bigger test,
+and what that implies about noise vs reality.
+
+### 15.2 Method, as run
+
+Implemented in `src/tidyup.py` (`make tidyup`), reusing the §8/§9
+evaluation functions unchanged and the §13 v6 exams. One code
+addition: `src.train` gained `--data-base` (default `1000 + seed`,
+the historical value — every published run is unaffected) so the
+seed-1 models could train on base-11000 clips with training seed 1.
+Seed-1 training took 51.2 s (v2), 68.7 s (arm C) and 65.1 s (v6) of
+CPU; the whole study (3 trainings + 9 evaluation runs) took
+269.8 s wall.
+
+**Sanity check.** The seed-0 checkpoints, re-evaluated on the
+original splits through this study's code path, reproduce their
+published headline numbers **exactly** (max |diff| = 0.0 for v2,
+arm C and v6, across AUC, reversal and drift). The comparisons
+below are therefore comparisons of seeds and test sets, not of
+code paths.
+
+### 15.3 Results
+
+One-step = §8 protocol (mean-surprise scorer); drift = §9
+shared-start rollout error on possible clips; det-AUC = §9
+fixed-target detection AUC.
+
+**v2** (one-step training only):
+
+| Evaluation | AUC mean/max | Reversal | Detect | False alarms | Drift h1/2/4/8 | Growth | Det-AUC h4 / h8 |
+|---|---|---|---|---|---|---|---|
+| seed 0, original test (published) | 0.986 / 0.997 | 0.91 | 0.922 | 0.023 | 0.021/0.062/0.259/0.922 | ×44.4 | 0.948 / 0.730 |
+| seed 1, own test | 0.984 / 0.990 | 0.91 | 0.938 | 0.016 | 0.014/0.046/0.226/0.778 | ×55.9 | 0.921 / 0.743 |
+| seed 0, **big test** | 0.991 / 0.999 | 0.80 | 0.936 | 0.025 | 0.023/0.069/0.275/0.879 | ×39.1 | 0.950 / 0.790 |
+| seed 1, **big test** | 0.990 / 0.998 | 0.81 | 0.943 | 0.023 | 0.015/0.050/0.234/0.775 | ×51.4 | 0.940 / 0.799 |
+
+**Arm C** (rollout K=4, weight 0.3):
+
+| Evaluation | AUC mean/max | Reversal | Detect | False alarms | Drift h1/2/4/8 | Growth | Det-AUC h4 / h8 |
+|---|---|---|---|---|---|---|---|
+| seed 0, original test (published) | 0.987 / 0.994 | 0.84 | 0.914 | 0.016 | 0.025/0.063/0.179/0.544 | ×21.4 | 0.950 / 0.797 |
+| seed 1, own test | 0.984 / 0.990 | 0.84 | 0.922 | 0.000 | 0.018/0.044/0.132/0.471 | ×26.5 | 0.929 / 0.831 |
+| seed 0, **big test** | 0.987 / 0.997 | 0.85 | 0.951 | 0.062 | 0.027/0.068/0.186/0.530 | ×19.7 | 0.937 / 0.835 |
+| seed 1, **big test** | 0.985 / 0.995 | 0.71 | 0.916 | 0.025 | 0.019/0.049/0.146/0.521 | ×26.8 | 0.938 / 0.852 |
+
+**v6 split-note** (sharp half one-step / steady half rollout):
+
+| Evaluation | Sharp AUC | Sharp reversal | Sharp detect / FA | Steady drift h1/2/4/8 | Steady growth | Steady det-AUC h4 / h8 | Combined AUC / reversal |
+|---|---|---|---|---|---|---|---|
+| seed 0, original test (published) | 0.983 | 0.81 | 0.906 / 0.062 | 0.023/0.064/0.190/0.532 | ×23.0 | 0.941 / 0.804 | 0.981 / 0.88 |
+| seed 1, own test | 0.982 | 0.88 | 0.930 / 0.023 | 0.018/0.051/0.155/0.412 | ×23.5 | 0.947 / 0.825 | 0.981 / 0.66 |
+| seed 0, **big test** | 0.986 | 0.77 | 0.936 / 0.062 | 0.024/0.067/0.192/0.519 | ×21.3 | 0.936 / 0.856 | 0.987 / 0.84 |
+| seed 1, **big test** | 0.987 | 0.84 | 0.951 / 0.119 | 0.018/0.054/0.165/0.436 | ×23.8 | 0.948 / 0.836 | 0.988 / 0.75 |
+
+Two-seed big-test headlines (mean, [range]) — the form §15.1
+prescribed: v2 AUC 0.991 [0.990, 0.991], reversal 0.80
+[0.80, 0.81], h8 drift 0.83 [0.78, 0.88]; arm C AUC 0.986
+[0.985, 0.987], reversal 0.78 [0.71, 0.85], h8 drift 0.53
+[0.52, 0.53]; v6 sharp AUC 0.987 [0.986, 0.987], sharp reversal
+0.80 [0.77, 0.84], steady h8 drift 0.48 [0.44, 0.52].
+
+### 15.4 The two failed bars, revisited as reporting
+
+The §12/§13 verdicts stand; what follows is only where the same
+quantities measure on the new data.
+
+- **Arm C growth vs ≤×20:** published ×21.4 (fail side). On the
+  big test: seed 0 ×19.7 (**pass** side), seed 1 ×26.8 (**fail**
+  side) — the quantity *flips* across seeds, straddling its own
+  bar. The near-miss was noise: the growth ratio divides by the
+  h=1 error (~0.02), so small denominators swing it wildly. The
+  stable quantity underneath — absolute h8 drift, 0.52–0.53 in
+  both seeds — is nowhere near any bar and never was in doubt.
+- **v6 sharp reversal vs ≥0.85:** published 0.81 (fail side). Big
+  test: 0.77 (seed 0) and 0.84 (seed 1) — **same side (fail) in
+  both seeds**, so under the §15.1 reading rule this miss *holds*:
+  the sharp half's reversal shortfall is real, not noise, though
+  it is smaller than §13's single run suggested (two-seed mean
+  0.80, and seed 1's own-split run measured 0.88).
+- **v6 sharp AUC vs ≥0.975:** pass side in both seeds on the big
+  test (0.986 / 0.987) — holds as a pass.
+- **v6 steady h8 drift vs ≤0.65:** pass side in both seeds
+  (0.519 / 0.436) — holds as a pass, comfortably.
+- **v6 steady growth vs ≤×20:** fail side in both seeds (×21.3 /
+  ×23.8) — holds as a miss, with the same caveat as arm C: the
+  ratio is the noisy statistic, the absolute drift is not.
+
+### 15.5 Verdicts — what survived, what flipped
+
+- **Survived, strengthened:** v2's AUC (0.990–0.991 on the big
+  test, both seeds — the small test slightly *understated* it);
+  every AUC in the study sits in 0.982–0.991, so there is no AUC
+  winner among the three contenders and never was. The drift
+  ordering also survives decisively: in every seed and split, the
+  rollout-trained models' h8 drift (arm C 0.47–0.54, v6 steady
+  0.41–0.53) is far below v2's (0.78–0.92). Rollout training cuts
+  absolute long-horizon drift — that claim is real.
+- **Did not survive:** v2's reversal 0.91 as a point value. On
+  128 reversal clips per seed it measures 0.80 / 0.81. The
+  published ordering of reversal — v2 0.91 > arm C 0.84 > v6
+  sharp 0.81 — collapses on the big test into two-seed means of
+  0.80 / 0.78 / 0.80: indistinguishable. Reversal *detection rate
+  at a validation-chosen threshold* is the highest-variance
+  statistic this project reports (arm C alone ranges 0.71–0.85
+  across runs; v6's combined reversal ranges 0.66–0.88), and
+  single-seed values of it should not have carried verdicts.
+- **The near-misses, resolved:** arm C's growth miss was noise
+  (the quantity straddles its bar across seeds); v6's sharp-
+  reversal miss is real but modest (0.80 two-seed mean against a
+  0.85 bar), and v6's steady-growth miss is real as a ratio while
+  its absolute drift passes easily. Net: the §12 conclusion
+  ("gentle dose does not beat the trade-off") and the §13
+  conclusion ("split-note does not beat the trade-off") both
+  stand, but for cleaner reasons than the original runs could
+  show — and §13.6's warning about growth-ratio bars is now
+  evidence, not suspicion: future decision rules should bar on
+  absolute drift at fixed horizons and on AUC, not on growth
+  ratios or thresholded per-type rates.
+- **Caveats.** Two seeds is the minimum for a range, not a
+  distribution; the big test is still one test set (its own
+  sampling noise at 128/type is smaller, not zero). Seed-1 models
+  differ from seed-0 in both training seed and training clips, by
+  design — the study measures run-to-run variability of the
+  *recipe*, which is the variability that matters for the claims.
+  Toy world, 16-frame clips, CPU, as throughout.
+
+Reproduce with `make tidyup` (trains the three seed-1 models,
+~185 s, then evaluates, ~85 s; `--skip-train` reuses the
+checkpoints). Committed results: `results/tidyup_results.json`
+(pre-registration, sanity diffs, all nine evaluation runs, bar
+reporting, two-seed summaries); seed-1 checkpoints and train logs
+under `artifacts/tidyup/<model>_seed1/`; tests 64 passed (58 + 6
+new). v1–v6 results and checkpoints untouched.

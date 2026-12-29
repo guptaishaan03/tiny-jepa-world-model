@@ -261,11 +261,39 @@ tables, hypotheses and caveats: [REPORT.md](REPORT.md) §13.
 Committed results: `results/v6_results.json` (reproduce:
 `make all-v6`).
 
+## Tidy-up: the exam, sat twice, on a longer paper
+
+Every number above came from *one* training run and a test of 32
+clips per trick — like judging a trainee on one busy Friday with a
+short exam. One lucky or unlucky day can fool you. So the three
+contenders (v2, arm C, v6) sat the exam **again**: retrained with a
+second seed on fresh training clips, and re-tested on a paper four
+times longer (512 + 512 clips). The old checkpoints reproduced
+their published numbers *exactly* through the new code path, so
+the comparisons are clean. Two-seed headlines on the big test:
+
+| Model | AUC | Reversal | 8-step drift |
+|---|---|---|---|
+| v2 | 0.991 [0.990, 0.991] | 0.80 [0.80, 0.81] | 0.83 [0.78, 0.88] |
+| arm C | 0.986 [0.985, 0.987] | 0.78 [0.71, 0.85] | 0.53 [0.52, 0.53] |
+| v6 (sharp / steady) | 0.987 [0.986, 0.987] | 0.80 [0.77, 0.84] | 0.48 [0.44, 0.52] |
+
+What we learned: the drift story is **real** (rollout-trained
+models imagine 8 steps ahead with about half of v2's error, in
+every seed), and so is v6's sharp-reversal shortfall (below the
+0.85 bar in both seeds). But v2's famous 0.91 reversal was partly
+a short-exam fluke — on the long paper all three models read
+reversals about equally (0.78–0.80), and arm C's growth-ratio
+near-miss straddles its bar across seeds (×19.7 one seed, ×26.8
+the other): that ratio was noise. Full plan, tables and verdicts:
+[REPORT.md](REPORT.md) §15. Committed results:
+`results/tidyup_results.json` (reproduce: `make tidyup`).
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 58 tests
+make test                         # 64 tests
 make train                        # v1: ~70 s on CPU -> artifacts/model.pt
 make evaluate                     # v1: -> artifacts/results.json
 make train-v2                     # v2: -> artifacts/v2/model.pt
@@ -276,6 +304,7 @@ make evaluate-v4                  # v4 rollout + one-step eval -> results/v4_res
 make xray                         # embedding X-ray (probes/drift/ablation) -> results/xray_results.json
 make sweep-v5                     # v5 gentle-dose sweep (trains arms A-D) -> results/v5_sweep_results.json
 make all-v6                       # v6 split-note: train + evaluate -> results/v6_results.json
+make tidyup                       # S15 robustness study: seed-1 retrains + big test -> results/tidyup_results.json
 ```
 
 Or step by step: `python -m src.train`, then `python -m src.evaluate`
@@ -328,6 +357,7 @@ src/evaluate_v4.py       v4 evaluation: v3 rollout protocols + v2 one-step proto
 src/xray.py              embedding X-ray: linear probes, per-dim drift, ablation
 src/sweep_v5.py          v5 gentle-dose sweep: pre-registered arms, decision rule
 src/evaluate_v6.py       v6 split-note evaluation: sharp / steady / combined exams, per-half probes
+src/tidyup.py            S15 robustness study: second seeds, big test set, bar reporting
 tests/            physics sanity, model shapes, metric correctness
 docs/RESEARCH.md  approaches considered and why this one won
 REPORT.md         the full report: method, results, weaknesses, roadmap

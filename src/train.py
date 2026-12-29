@@ -18,6 +18,12 @@ because the predictor's own output feeds back K times; clipping bounds
 that amplification without changing the objective. The v1/v2 path is
 untouched (its one-step gradients never needed it).
 
+--data-base B sets the generation seed base for the training clips
+(default 1000 + seed, the value every published run used). The
+tidy-up study (S15) trains its second-seed models with --seed 1
+--data-base 11000, so their training clips are disjoint from all
+seed-0 splits.
+
 --split selects the v6 split-note model (src.model.SplitJEPA): the
 sharp half trains on the one-step loss only, the steady half on
 one-step + the --rollout-steps/--rollout-weight dose (the v6
@@ -46,10 +52,17 @@ ARTIFACTS = Path(__file__).resolve().parent.parent / "artifacts"
 def train(epochs: int = 30, n_train: int = 512, seed: int = 0,
           batch_size: int = 64, lr: float = 2e-3, context: int = 1,
           rollout_steps: int = 0, rollout_weight: float = 1.0,
-          split: bool = False,
+          split: bool = False, data_base: int | None = None,
           out_dir: Path = ARTIFACTS) -> dict:
     torch.manual_seed(seed)
-    frames_np, _ = make_sequences("possible", n_train, seed=1000 + seed)
+    # Training-data generation base. The default preserves the exact
+    # historical behaviour (base = 1000 + seed, so seed 0 -> 1000);
+    # the tidy-up study (S15) passes data_base=11000 with seed=1 so
+    # the second-seed models train on clips disjoint from every
+    # seed-0 split.
+    if data_base is None:
+        data_base = 1000 + seed
+    frames_np, _ = make_sequences("possible", n_train, seed=data_base)
     frames = torch.from_numpy(frames_np)
     model = SplitJEPA(context=context) if split else JEPA(context=context)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
@@ -109,6 +122,7 @@ def train(epochs: int = 30, n_train: int = 512, seed: int = 0,
 
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.save({"state_dict": model.state_dict(), "seed": seed,
+                "data_base": data_base,
                 "epochs": epochs, "n_train": n_train, "context": context,
                 "rollout_steps": rollout_steps,
                 "rollout_weight": rollout_weight, "split": split},
@@ -116,6 +130,7 @@ def train(epochs: int = 30, n_train: int = 512, seed: int = 0,
     log = {"params": n_params, "epochs": epochs, "n_train": n_train,
            "context": context, "rollout_steps": rollout_steps,
            "rollout_weight": rollout_weight, "split": split,
+           "data_base": data_base,
            "grad_clip_norm": 1.0 if rollout_steps > 0 else None,
            "seed": seed, "train_wall_seconds": wall,
            "first_pred_loss": history[0]["pred_loss"],
@@ -149,9 +164,12 @@ if __name__ == "__main__":
                     help="weight of the rollout loss term (v4: 1.0)")
     ap.add_argument("--split", action="store_true",
                     help="train the v6 split-note model (SplitJEPA)")
+    ap.add_argument("--data-base", type=int, default=None,
+                    help="generation seed base for the training clips "
+                         "(default: 1000 + seed, the historical value)")
     ap.add_argument("--out-dir", type=Path, default=ARTIFACTS)
     args = ap.parse_args()
     train(epochs=args.epochs, n_train=args.n_train, seed=args.seed,
           context=args.context, rollout_steps=args.rollout_steps,
           rollout_weight=args.rollout_weight, split=args.split,
-          out_dir=args.out_dir)
+          data_base=args.data_base, out_dir=args.out_dir)

@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup
 
 install:
 	pip install -r requirements.txt
@@ -58,6 +58,14 @@ train-v6:
 
 evaluate-v6:
 	python -m src.evaluate_v6
+
+# S15 tidy-up: robustness study -- retrains v2 / arm C / v6 with
+# training seed 1 (data base 11000) and evaluates all six
+# checkpoints on a 4x bigger test set (base 23000, thresholds from
+# the enlarged validation at base 22000). Writes
+# results/tidyup_results.json; checkpoints under artifacts/tidyup/.
+tidyup:
+	python -m src.tidyup
 
 all: train evaluate
 
