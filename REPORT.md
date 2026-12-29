@@ -2085,3 +2085,139 @@ its choice matching an independent rollout, the vectorised
 oracle step matching the scalar step, and the passive
 generator's pinned trajectory proving src/data.py untouched).
 v1–v7 results and checkpoints untouched.
+
+## 18. v9 — planning-grade training: practise the whole recipe (Dec 29, 2026)
+
+### 18.1 Pre-registration (written before the v9 model was trained)
+
+§17's diagnosis was precise, because the oracle control made it
+so: the shooting *search* is fine (oracle 128/128 with the same
+256 candidates and the same scoring rule) and every goal was
+reachable — the ceiling is the **learned model's accuracy under
+action rollout**. After 10 steps of feeding itself predictions
+in a world where even one step costs 0.13–0.15 MSE, the imagined
+ending sits ~11 px from the real one. v8 was trained for
+one-step accuracy (plus, in the steady variant, a K=4, weight-0.3
+*gentle dose* of rollout) and then examined on a 10-step job it
+never practised. v9 changes exactly that: **train the action
+model for the planner's job** — accurate multi-step imagination
+under action sequences, over the planner's full horizon.
+
+The busboy version: v8's trainee practised single nudges — "push
+left, where's the tray now?" — and then sat an exam asking for
+whole recipes: ten nudges in a row, judged on where the tray
+ends up. He failed it the way anyone would who never practised
+a whole recipe start to finish. v9 practises the way he will be
+tested: imagine the entire ten-nudge recipe from his own
+guesses, and get graded at *every* imagined step, not just the
+first. There is also a second cook in this section, an exam
+variant rather than a trainee: the **MPC cook**, who does not
+trust the recipe he imagined at the start — he cooks one nudge,
+looks at the *real* tray, re-imagines the rest, and repeats.
+He separates "the imagination got better" from "checking your
+work every step forgives a mediocre imagination."
+
+**The model.** Identical to v8: same CNN encoder, same 64-d
+embedding, same action-conditioned context-2 predictor
+(`ActionJEPA(use_action=True)`, 204,800 parameters), same
+interactive world, same splits (train base 31000, validation
+32000, test 33000, planning episodes 34000 — every number below
+is directly comparable to §17). Same data: the 512 random-policy
+train clips. Same recipe skeleton: 30 epochs, Adam 2e-3,
+batch 64, seed 0, stop-gradient targets + variance hinge.
+
+**The one change — the training loss.** v9's loss is
+
+    total = 1.0 × one-step loss  +  1.0 × rollout loss (K = 10)
+            +  variance hinge,
+
+where the rollout loss unrolls the predictor on **its own
+predicted embeddings** for K = 10 steps, conditioned on the
+clip's **true action sequence** (the action fed at rollout step
+h from start s is the clip's a_{s+h} — the action that was
+actually applied at that state), with the per-step MSE against
+the stop-gradient true embeddings **uniformly weighted** (the
+loss is the mean over the 10 steps) and targets stop-gradient,
+exactly as in the one-step loss. K = 10 is the planner's horizon
+H: the model is graded over exactly the span the planner asks it
+to imagine. The rollout weight is 1.0 — this is the main course,
+not the arm-C dose (K=4, weight 0.3) that v8-steady carried.
+**Gradient clipping at norm 1.0 is applied on every step** — the
+v4 lesson (§10: the unclipped rollout path exploded in a probe)
+and the §17-steady precedent, declared up front rather than
+discovered mid-run. Against v8 (one-step only, no clipping) the
+changed variable is the loss; v8-steady (K=4, w=0.3, clipped)
+stands as the intermediate-dose reference point, and its §17
+checkpoint is reused, not retrained.
+
+**Exams.** The primary exam is §17's, unchanged in every
+particular: the same 128 planning episodes from base 34000
+(same rng stream, so episodes pair episode-for-episode with
+§17), H = 10, N = 256 candidate sequences shared per episode,
+goal centre U[6, 26]², target half-side 4 px, ridge probe
+(α = 1.0) fitted per model on the train split only, success =
+ball centre inside the target square at s₁₁ in the real
+simulator. Baselines stay on the table from §17 — random
+10/128, no-op 8/128, oracle 128/128 — and the evaluation
+re-runs them through the identical harness as a reproduction
+check before any v9 number is believed. Also reported: v9's
+teacher-forced one-step MSE on test base 33000 next to v8's
+0.154 and v8-steady's 0.127 (does planning-grade training tax
+one-step accuracy?), and rollout drift under the clips' true
+future actions on the same test clips in two curves — curve A,
+the §17 protocol (K=8 rollouts, starts s = 1…7), so v9's h = 8
+number sits on the same footing as §17's published 1.325
+(conditioned) and 1.060 (steady); curve B, K=10 rollouts
+(starts s = 1…5), extending the same models to h = 9, 10, the
+planner's full horizon. Failure anatomy: the distribution of
+final distance-to-goal on v9's failed episodes against v8's
+(mean 11.9 px), plus two covariates per episode — how far pure
+physics (no-op) lands from the goal (how much intervention the
+episode demanded) and how many pushes the oracle's chosen
+sequence uses — split by v9 success/failure, reported as
+description, never as a verdict.
+
+**Secondary exam — closed-loop MPC (eval-only, no training, no
+bars).** Same 128 episodes, same goal, same probe discipline.
+The MPC cook re-plans after every executed action: at each of
+the 10 steps it takes the last two *true* frames (the world as
+actually observed, not as imagined), draws 256 fresh candidate
+sequences for the *remaining* horizon from a dedicated rng
+stream (seed 44000, consumed in episode-then-step order),
+imagines them with the learned predictor, executes **only the
+first action** of the best sequence in the real simulator, and
+repeats. MPC is run for v9 and for v8-steady (its §17
+checkpoint, its own probe), so the table separates the two
+questions: did the model get better (open-loop, v9 vs §17), and
+how much of the remaining gap is the control loop's forgiveness
+(MPC vs open-loop, same model)? MPC numbers carry **no bars**:
+re-planning against the true world is a different contract from
+the open-loop imagination §17 examined, and grading it against
+§17's bars would move them.
+
+**Pre-registered bars** (§15.5 discipline: stable quantities
+only — success rates over the same 128 episodes, an absolute
+drift MSE; no growth ratios, no thresholded per-type rates).
+They are §17's bars, **not moved, not softened**:
+
+- **(i) Planning.** v9's open-loop success rate over the 128
+  planning episodes is **≥ 2× the random-action baseline** AND
+  **≥ 50% of the oracle planner's success rate**. (v8 scored
+  1.90× and 14.8% of oracle; v8-steady 2.10× and 16.4%.)
+- **(ii) Drift.** v9's rollout drift under true actions at
+  **h = 8 ≤ 0.65** (curve A, test base 33000) — the project's
+  standing absolute-drift bar (§15.5/§16), now applied to the
+  action world, where §17 measured 1.325 (v8) and 1.060
+  (v8-steady).
+
+**Declared deviations from §17.** (1) The training loss, as
+above — the section's single changed variable. (2) Gradient
+clipping is on for v9 (v8's primary model had none; v8-steady
+had it with its rollout dose). (3) The MPC exam is new and
+eval-only. Everything else — world, impulse, splits, planner,
+episodes, probe, baselines — is §17's, deliberately, so that
+any movement in the numbers is attributable to the training.
+
+One configuration, one training run: if something is broken,
+the bug gets fixed and named; the recipe does not get iterated
+against the exam numbers.
