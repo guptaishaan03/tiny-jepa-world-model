@@ -26,8 +26,9 @@ import numpy as np
 import torch
 
 from .action_model import ActionJEPA
+from .data import render
 from .interactive import (N_ACTIONS, TRAIN_BASE, execute_actions,
-                          make_interactive_sequences)
+                          make_interactive_sequences, step_with_action)
 from .xray import ridge_fit
 
 HORIZON = 10            # H: actions chosen per plan (S17.1)
@@ -140,3 +141,41 @@ def execute_and_score(state1: np.ndarray, sequence: np.ndarray,
     final = execute_actions(state1, sequence)
     return inside_goal(final, goal_center), final_distance(
         final, goal_center)
+
+
+def run_mpc_episode(model: ActionJEPA, probe_predict, state0: np.ndarray,
+                    state1: np.ndarray, goal_center: np.ndarray,
+                    candidates_fn, horizon: int = HORIZON):
+    """Closed-loop MPC execution of ONE episode (S18.1, harness-side).
+
+    Unlike plan_learned, this function DOES touch the true
+    simulator -- it is the control loop, not the planner. At each
+    step t it renders the last two TRUE states (the world as
+    actually observed, never as imagined), asks plan_learned for
+    the best sequence over the REMAINING horizon, executes ONLY
+    that sequence's first action in the real simulator, and
+    repeats. After `horizon` executed actions the ball sits at
+    s_{horizon+1} -- the same final state the open-loop exam
+    scores.
+
+    candidates_fn(step_index, remaining) must return an
+    (N, remaining) integer array of candidate action sequences;
+    the caller owns the rng stream (S18.1: a dedicated stream,
+    consumed in episode-then-step order).
+
+    Returns (final_state, executed) with executed the (horizon,)
+    int64 array of actions actually applied, in order.
+    """
+    states = [np.array(state0, dtype=np.float64),
+              np.array(state1, dtype=np.float64)]
+    executed = []
+    for t in range(horizon):
+        remaining = horizon - t
+        frames2 = render(np.stack(states[-2:]))
+        candidates = candidates_fn(t, remaining)
+        seq = plan_learned(model, probe_predict, frames2,
+                           goal_center, candidates)
+        a = int(seq[0])
+        executed.append(a)
+        states.append(step_with_action(states[-1], a))
+    return states[-1], np.array(executed, dtype=np.int64)

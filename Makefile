@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9
 
 install:
 	pip install -r requirements.txt
@@ -106,3 +106,18 @@ evaluate-v8:
 	python -m src.evaluate_v8
 
 all-v8: train-v8 evaluate-v8
+
+# v9: planning-grade training -- v8's action-conditioned model with
+# the loss changed to the planner's job (one-step + K=10 rollout at
+# weight 1.0, gradient clipping on). Evaluation reruns the S17 exams
+# (prediction, drift curves A/B, the same 128-episode open-loop
+# planning exam through the S17 harness itself) plus the secondary
+# closed-loop MPC exam for v9 and v8-steady. Writes
+# results/v9_results.json; checkpoints under artifacts/v9/.
+train-v9:
+	python -m src.train_v9
+
+evaluate-v9:
+	python -m src.evaluate_v9
+
+all-v9: train-v9 evaluate-v9

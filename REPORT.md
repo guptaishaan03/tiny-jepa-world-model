@@ -2221,3 +2221,206 @@ any movement in the numbers is attributable to the training.
 One configuration, one training run: if something is broken,
 the bug gets fixed and named; the recipe does not get iterated
 against the exam numbers.
+
+### 18.2 Method, as run
+
+Implemented in `src/train_v9.py` (`make train-v9`) with the loss
+exactly as pre-registered — `action_jepa_rollout_loss` at
+K = 10, weight 1.0, gradient clipping at norm 1.0 on every step —
+plus `run_mpc_episode` in `src/planner.py` (the harness-side MPC
+loop; `plan_learned` itself still touches no simulator, pinned
+by the §17 test) and `src/evaluate_v9.py` (`make evaluate-v9`).
+Training wall 77.1 s; final training losses: one-step 0.232,
+rollout 0.835. Evaluation wall 65.4 s (the MPC exam is the slow
+part: 2 models × 128 episodes × 10 re-plans).
+
+**Harness check before believing any of it.** The primary
+planning exam was run through §17's own function on §17's own
+episode stream, and the drift exam through §17's own protocol:
+the baselines reproduced §17 *exactly* (random 10/128, no-op
+8/128, oracle 128/128) and the re-measured §17 drift numbers for
+v8 and v8-steady match the published ones to below 1e-9
+(conditioned h8 1.3245, steady h8 1.0600). A separate per-episode
+anatomy pass independently reproduced v9's success count (19)
+before its covariates were trusted. The v9 numbers below sit on
+a verified-identical exam.
+
+One training observation, reported because the exam echoes it:
+the training rollout loss ended where it began (0.794 → 0.835)
+even as the one-step term fell 0.613 → 0.232. The mean over 10
+steps is dominated by the deep steps, and those resisted the
+recipe throughout training — the model got better at *starting*
+rollouts, not at *sustaining* them.
+
+### 18.3 Results
+
+**Prediction exam** — teacher-forced one-step embedding MSE,
+test base 33000 (128 clips, 1,792 transitions):
+
+| model | overall | push steps | no-op steps |
+|---|---|---|---|
+| v8-steady | **0.127** | **0.132** | **0.108** |
+| v8 | 0.154 | 0.161 | 0.123 |
+| v9 | 0.220 | 0.227 | 0.191 |
+
+Planning-grade training **taxed one-step accuracy hard**: v9 is
+43% worse than v8 overall (0.220 vs 0.154) and worse on both
+transition kinds. The position probe still reads v9's note
+almost perfectly (validation R² x 0.991, y 0.997), so the note
+still says where the ball *is*; what coarsened is the dynamics
+written on it. This is the trade the section was designed to
+measure, and it is not small.
+
+**Drift under true actions** — embedding MSE by horizon, test
+base 33000. Curve A (the §17 protocol, K=8 rollouts):
+
+| h | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| v8 | 0.113 | 0.287 | 0.538 | 0.810 | 1.028 | 1.171 | 1.261 | 1.325 |
+| v8-steady | **0.092** | **0.195** | **0.323** | **0.470** | **0.642** | **0.810** | **0.955** | **1.060** |
+| v9 | 0.168 | 0.369 | 0.594 | 0.797 | 0.960 | 1.078 | 1.150 | 1.189 |
+
+Curve B (K=10 rollouts) tells the same story one horizon
+further: at h = 10, steady 1.175, v9 1.214, v8 1.389. v9's
+curve is the *flattest* (h1→h8 growth ×7.1, vs ×11.7 for v8 and
+×11.5 for steady) and it crosses v8's at h = 4 — past that, the
+full-dose model imagines better than the one-step-only model.
+But **v8-steady beats v9 at every horizon in both curves.** The
+gentle dose (K=4, weight 0.3) produces a steadier imaginer than
+the full planning-grade dose (K=10, weight 1.0), exactly as §12
+found in the passive world — where every K=8 arm and every
+heavier dose also lost to the pinch of chilli. The dose–response
+curve has an interior optimum, and v9 overshot it: training on
+precisely the exam's skill, at full strength, is *worse* for
+that skill than training on a quarter-dose of a shorter version
+of it, because the heavy rollout term also degrades the shared
+encoder's one-step note (0.220) that every rollout starts from.
+
+**Planning exam (primary)** — the §17 exam, unchanged; success
+= ball centre inside the 8×8 target at s₁₁, real simulator:
+
+| planner | successes | rate | mean final dist | failure mean dist |
+|---|---|---|---|---|
+| **oracle** (true sim) | 128/128 | 1.000 | 1.03 px | — |
+| v9 | 19/128 | 0.148 | 9.50 px | 10.63 px |
+| v8 (§17) | 19/128 | 0.148 | 10.66 px | 11.94 px |
+| v8-steady (§17) | 21/128 | 0.164 | 9.54 px | 10.82 px |
+| random actions | 10/128 | 0.078 | 13.21 px | 14.06 px |
+| no-op | 8/128 | 0.063 | 14.91 px | 15.66 px |
+
+v9 succeeds on **exactly the same count as v8** (19/128): 1.90×
+the random baseline, 14.8% of the oracle. Its plans do land
+closer on average (mean final distance 9.50 px vs v8's 10.66;
+failures 10.63 vs 11.94) — the imagination improved in the
+middle of the distribution and changed nothing at the 4 px
+threshold the exam grades.
+
+**Failure anatomy** (description, no verdicts). v9's 109
+failures end a mean 10.63 px from the goal centre (median 9.26,
+IQR 7.31–13.43) — closer than v8's 11.94, still nowhere near the
+4 px half-side: not near-misses. The covariates find no hiding
+place:
+
+- *Episodes pure physics already solves* (no-op lands in the
+  square, 8 episodes): v9 succeeds on only **3 of 8** — its
+  interventions actively spoil five episodes that needed
+  nothing. (Its chosen plans are drawn to imagined endings, and
+  a wrong imagination is worse than no plan when the ball was
+  already going to the right place.)
+- *Episodes needing intervention* (120): v9 succeeds on 16
+  (13.3%).
+- *By how far physics misses* (no-op final-distance terciles):
+  success 16.3% / 19.0% / 9.3% from easiest to hardest — the
+  hardest tercile is worst, but the gradient is weak and
+  non-monotone; failures are not concentrated where the most
+  pushing was required.
+- *Pushes in the oracle's chosen sequence*: mean 7.9 in v9's
+  successes vs 8.1 in its failures — indistinguishable. The
+  oracle's solutions are push-dense (~8 of 10 steps) in both.
+
+The failures are spread over every episode type; the imagined
+endpoint is simply ~10 px wrong, uniformly. That is a
+model-accuracy signature, unchanged in kind from §17.
+
+**MPC exam (secondary, no bars)** — re-plan after every
+executed action, same episodes, candidates from the seed-44000
+stream, fresh per model:
+
+| model | open-loop (§17 exam) | MPC |
+|---|---|---|
+| v9 | 19/128 (0.148) | 41/128 (0.320) |
+| v8-steady | 21/128 (0.164) | 65/128 (0.508) |
+
+Checking the real tray after every nudge more than doubles v9
+(×2.2) and triples steady (×3.1): the control loop forgives a
+great deal of model error, because no imagined future has to
+survive more than a few steps before the next correction. Two
+readings, kept separate as pre-registered: (1) *the model
+ranking does not change* — steady, the better imaginer by every
+drift number, is also the better MPC model by a wide margin
+(0.508 vs 0.320), so MPC rewards model quality rather than
+masking its absence; (2) steady-under-MPC's 0.508 is **not** a
+pass of bar (i) — the bar grades the open-loop contract of
+§17, and re-observing the true world ten times is a different
+contract, declared so in §18.1 before these numbers existed.
+
+### 18.4 Verdict (per the pre-registered bars)
+
+- **Bar (i) — planning: FAIL.** v9 succeeds on 14.8% of
+  episodes: 1.90× the random baseline (bar: ≥ 2×) and 14.8% of
+  the oracle's rate (bar: ≥ 50%). The identical headline to
+  v8's, reached with a closer mean miss (9.50 px vs 10.66 px)
+  but the same count at the threshold.
+- **Bar (ii) — drift h8 ≤ 0.65: FAIL.** v9 measures 1.189 —
+  better than v8's 1.325, worse than v8-steady's 1.060, and
+  nowhere near 0.65. No model in the action world has come
+  within a factor of 1.6 of this bar.
+
+Net: **v9 does not beat the ceiling §17 diagnosed; it maps it
+more precisely.** Training for the planner's exact job at full
+dose (a) taxed the one-step note by 43%, (b) flattened the
+drift curve without lowering it below the gentle dose's at any
+horizon, and (c) left open-loop planning success unchanged at
+19/128. The section's positive findings are real but secondary:
+the dose–response lesson of §12 replicates in the action world
+(an interior optimum exists, and both zero dose and full dose
+are worse than the pinch), and the MPC exam quantifies how much
+of the planning gap is the control loop's to forgive — about a
+tripling for the best current model, with model ranking intact.
+What §17 called "one-step competence compounds into wrong
+futures" survives its most direct attack: the binding
+constraint is the *absolute* accuracy of the learned dynamics
+at this scale, not the match between the training horizon and
+the exam horizon.
+
+### 18.5 Caveats
+
+Single seed, single configuration, toy world — as throughout.
+The K=10, weight-1.0 configuration is one point on the dose
+axis; §18 does not show that *no* rollout dose beats the
+gentle dose in the action world (v8-steady's K=4/0.3 was itself
+chosen in the passive world), only that the pre-registered
+full dose does not — and the recipe was not iterated after
+these numbers were seen. The MPC candidate stream (seed 44000)
+is shared across the two models but is a *different* stream
+from the open-loop exam's per-episode candidates, so MPC vs
+open-loop comparisons pair on episodes and goals, not on
+candidate sets; both MPC models faced identical draws. The
+training rollout loss's flat trajectory (0.794 → 0.835) is a
+train-split observation offered as colour for the exam result,
+not as evidence independent of it.
+
+Reproduce with `make all-v9` (trains ~77 s, evaluates ~65 s).
+Committed results: `results/v9_results.json` (config, harness
+reproduction checks, prediction exam, both drift curves, probe
+R², primary planning exam with counts, failure anatomy with
+per-episode records, MPC exam, bar verdicts); checkpoint under
+`artifacts/v9/`; tests 91 passed (85 + 6 new: the rollout never
+reads true future embeddings as inputs, step 2 is built from
+step 1's own prediction rather than the truth, the action fed
+at rollout step h from start s is the clip's true a_{s+h}
+recorded at the predictor's door, the v9 loss is finite and
+backpropagates with the pre-registered constants, MPC executes
+exactly one action then re-observes the true frames, and a tiny
+end-to-end v9 run writes a loadable checkpoint). v1–v8 results
+and checkpoints untouched.

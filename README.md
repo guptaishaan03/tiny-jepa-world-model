@@ -341,6 +341,35 @@ pre-registration, tables and verdict: [REPORT.md](REPORT.md) §17.
 Committed results: `results/v8_results.json` (reproduce:
 `make all-v8`).
 
+## Results — v9: practise the whole recipe (planning-grade training)
+
+v8's trainee practised single nudges and failed an exam that
+asked for whole ten-nudge recipes. So v9 practises the way he
+will be tested: imagine the entire recipe from his own guesses,
+graded at every imagined step (a K=10 rollout loss at full
+weight — the main course, not v8-steady's pinch).
+
+Straight answer: **it doesn't beat the pinch.** His one-step
+error gets *worse* (0.220 vs v8's 0.154 — the heavy practice
+coarsens the note every imagination starts from), his drift
+curve flattens but stays above v8-steady's at every horizon
+(h8: 1.189 vs steady's 1.060, v8's 1.325), and open-loop
+planning lands on **exactly v8's count: 19/128** — closer misses
+(9.5 px average vs 10.7), same score at the threshold. Both
+pre-registered bars fail again, unmoved. The dose lesson from
+v5 replicates in the action world: no dose and full dose both
+lose to a pinch.
+
+One secondary exam is new: a **second cook who tastes and
+re-seasons after every step** (MPC — re-plan from the real
+frames after each nudge). He rescues a lot: v9 jumps to 41/128
+and v8-steady to **65/128**. But the ranking doesn't change —
+the better imaginer is still the better cook's model — and
+that contract (peeking at the real tray ten times) is not the
+one the bars grade. Full pre-registration, tables and verdict:
+[REPORT.md](REPORT.md) §18. Committed results:
+`results/v9_results.json` (reproduce: `make all-v9`).
+
 ## Quickstart
 
 ```bash
