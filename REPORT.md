@@ -1778,3 +1778,156 @@ determinism, the no-leak property for hidden embeddings, mask-token
 placement, loss/gradient flow, masked-surprise shapes, frozen-note
 reader shapes with a bit-identical frozen encoder). v1–v6 results
 and checkpoints untouched.
+
+## 17. v8 — make it act and plan: an action-conditioned JEPA (Dec 28, 2026)
+
+### 17.1 Pre-registration (written before any v8 model was trained)
+
+Every model so far only *watches*. v2 spots tricks, v4/v6 imagine
+ahead, v7 fills gaps — but none of them can touch the world, so
+none of them can *decide* anything. V-JEPA 2-AC is the real
+system's answer: condition the predictor on an **action**, and the
+world model stops being a critic and becomes a planner — it can
+ask "if I do *this*, where does the ball end up?" and pick the
+action whose imagined future it likes best.
+
+The busboy version: until now the trainee only watched the
+kitchen. In v8 he gets a hand. Every second he may **nudge the
+tray** — left, right, up, down — or leave it alone. He practises
+on shifts where the nudges come at random, and learns to predict
+the note *given the nudge*. Then comes the exam that matters: we
+name a spot on the counter where the tray must end up, and he
+imagines a few hundred nudge-plans in his head — "left, then
+nothing, then right…" — scores each imagined ending by how close
+it lands to the spot, and carries out the best one in the real
+kitchen. That is planning: imagination in the service of a goal.
+
+**The interactive world** (new code; `src/data.py` and its
+possible/impossible generators are NOT touched). Same box, same
+ball, same gravity/restitution. One change: at each step an action
+a ∈ {no-op, push-left, push-right, push-up, push-down} adds an
+impulse to the ball's velocity *before* the ordinary physics step
+(a push changes the velocity; the position then moves exactly as
+physics dictates — a push is not a teleport). Conventions:
+`a_t` is the action applied to state `s_t` to produce `s_{t+1}`;
+a clip stores one action per state (the last state's action is
+unused). Training/validation/test clips use a **uniform random
+policy** (each action with probability 1/5 at every step), so all
+five actions are covered everywhere.
+
+**Impulse size = 1.5 px/frame**, chosen by a design probe run
+*before* this pre-registration was finalised (200 initial states,
+one push at step 5 vs no push, same initial state): with impulse
+1.5 the pushed and unpushed trajectories are a median **7.8 px**
+apart 8 steps later (86% of pushes move the +8-step position by
+more than the ball's 5 px diameter), while the largest single-step
+position jump in any pushed run is **5.2 px** — pushes are
+consequential but the ball's motion stays continuous (the
+teleport trick in this world jumps ≥ 8 px in one step; a push
+never does). Impulse 1.0 was weaker (median 5.5 px, 56% beyond a
+diameter) and 2.0 no better on the fraction (88%) for a larger
+shove, so 1.5 is the smallest impulse that clearly matters.
+
+**Splits** (fresh bases, disjoint from every prior split — prior
+bases run 1000–3000, 11000–13000, 22000–23000): interactive
+**train base 31000** (512 clips), **validation base 32000** (128
+clips), **test base 33000** (128 clips), **planning episodes base
+34000** (128 episodes). All clips are 16 frames, as throughout.
+
+**The models.** Same CNN encoder, same 64-d embedding. The
+predictor takes `[z_{t-1}, z_t, one-hot(a_{t})]` (input 133) and
+predicts `ẑ_{t+1}` — the v2 context-2 recipe plus the action
+channel. Three models, one pre-registered configuration each,
+all trained on the base-31000 random-policy clips with the v2
+recipe (30 epochs, Adam 2e-3, batch 64, seed 0, stop-gradient
+targets + variance hinge):
+
+- **v8** — action-conditioned, one-step loss only.
+- **v8-steady** — action-conditioned, one-step loss **plus the
+  arm-C rollout dose** (K=4, weight 0.3, gradient clipping at
+  norm 1.0, exactly as §12/§13): during training the predictor is
+  unrolled on its own predictions, conditioned on the clip's
+  *actual future actions*. Included because the planner rolls the
+  model forward 10 steps, and §9–§13 say steadiness under
+  self-feeding is exactly what rollout training buys. The v8 vs
+  v8-steady planner comparison is a pre-registered question, not
+  an afterthought.
+- **v8-blind (control)** — identical architecture and recipe with
+  the action input **removed** (input 128, no action tensor ever
+  reaches the predictor). It exists to prove the action channel
+  is doing work: on steps where a push was applied, a model that
+  cannot see the push should be measurably worse than one that
+  can. The blind model never plans.
+
+**The planner.** An episode gives the planner the **first two
+frames only** and a **goal**: a target square of half-side 4 px
+(an 8×8 zone) whose centre is drawn uniformly from [6, 26]² for
+each episode. The planner chooses **H = 10 actions** (applied at
+states s₁…s₁₀, producing s₂…s₁₁); success = the ball's centre is
+inside the target square at s₁₁ **in the real simulator**.
+Search = **random shooting in embedding space**: N = **256**
+candidate action sequences, drawn uniformly, *the same candidate
+set for every planner on that episode* (drawn once, seeded per
+episode). Each candidate is rolled forward with the learned
+predictor from the two encoded frames; the predicted final
+embedding is decoded to a ball position by a **linear (ridge)
+probe** — the §11 X-ray probe, α = 1.0 — fitted on the
+**train-split embeddings only**, separately for each planning
+model (each model's planner reads its own note). Score =
+Euclidean distance from the decoded position to the goal centre;
+the best-scoring sequence is executed in the real simulator.
+
+**Baselines** (same 128 episodes, same goals):
+- **random** — one uniformly random action sequence per episode;
+- **no-op** — ten no-ops (pure physics, the ball goes where it
+  was already going);
+- **oracle** — the identical shooting procedure (same 256
+  candidates) rolled through the **true simulator** instead of
+  the learned model, starting from the episode's true state. The
+  oracle is the ceiling of the *search*: oracle-minus-learned
+  isolates model error, 100%-minus-oracle isolates search weakness
+  and unreachable goals. The oracle is a labelled baseline, never
+  part of the learned planner (pinned by a test: the learned
+  planner's code path receives frames and a goal, never a state).
+
+**Pre-registered bars** (§15.5 discipline: stable quantities
+only — MSEs and success rates over ≥ 128 episodes; no growth
+ratios, no thresholded per-type rates):
+
+- **(i-a) The action must matter.** On held-out test clips
+  (base 33000), the action-conditioned v8's teacher-forced
+  one-step embedding MSE **on transitions where a push was
+  applied** is **strictly lower** than the action-blind control's
+  MSE on the same transitions.
+- **(i-b) Absolute anchor.** v8's overall teacher-forced one-step
+  embedding MSE on the same test clips is **≤ 0.030** — 1.5× v2's
+  ~0.02 one-step teacher-forced error on the passive world (§9).
+- **(ii) Planning.** The learned planner's success rate over the
+  128 planning episodes is **≥ 2× the random-action baseline**
+  AND **≥ 50% of the oracle planner's success rate**. The bar is
+  judged on **v8** (the primary model); v8-steady is reported
+  against the same two numbers as a pre-registered secondary
+  reading.
+
+Also reported, verdict-free: per-model rollout drift under true
+future actions; v8-steady's prediction-exam numbers; probe R² on
+the validation split; failure anatomy — the distribution of
+final distance-to-goal-centre on failed episodes, learned vs
+oracle (a planner whose failures land 3 px away has a different
+problem from one whose failures land 15 px away).
+
+**Declared deviations from V-JEPA 2-AC.** (1) A 2-D ball world
+with 5 discrete pushes instead of a robot arm with continuous
+control; (2) random shooting (256 samples) instead of the
+cross-entropy / gradient optimisation V-JEPA 2-AC plans with —
+shooting is the simplest planner that cannot hide a weak model
+behind a strong optimiser, and pairing it with an identical
+oracle shooter isolates the model as the only difference;
+(3) goals are positions at a fixed horizon, not goal *images*;
+(4) the action is an instantaneous velocity impulse, not a
+sustained control. Scale differences are the standing toy-world
+caveat, as throughout.
+
+One configuration per model, one training run each: if something
+is broken, the bug gets fixed and named; the recipes do not get
+iterated against the exam numbers.
