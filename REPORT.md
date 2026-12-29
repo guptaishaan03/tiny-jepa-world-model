@@ -2424,3 +2424,122 @@ backpropagates with the pre-registered constants, MPC executes
 exactly one action then re-observes the true frames, and a tiny
 end-to-end v9 run writes a loadable checkpoint). v1–v8 results
 and checkpoints untouched.
+
+## 19. v10 — scale the gentle dose: a bigger kitchen, a bigger notebook (Dec 29, 2026)
+
+### 19.1 Pre-registration (written before the v10 model was trained)
+
+Two sections running, the same law fell out of both worlds.
+In the passive world (§12) and again in the action world
+(§17–§18), the **gentle rollout dose wins**: v8-steady —
+v8's action-conditioned model trained with one-step loss
+plus a K = 4 rollout at weight 0.3 — is the best imaginer
+in the action world (one-step MSE 0.127, drift under true
+actions at h = 8 of 1.060, open-loop planning 21/128, MPC
+65/128), and v9's full dose (K = 10, weight 1.0, §18) was
+worse at *every* horizon. But the gentle dose still fails
+the standing bars by a wide margin: drift h8 1.060 against
+a bar of 0.65, planning 21/128 against a bar of 64/128.
+Every lever tried so far has been about the *recipe* —
+dose, split notes, horizon-matched training. One lever has
+never been touched: **scale**. v10 asks whether the winning
+recipe was simply starved — of examples, and of room in
+the note.
+
+The busboy version: the gentle-dose cook is the best cook
+we have, but he trained in a tiny kitchen — 512 practice
+services, and a notebook with only 64 lines to describe
+every tray. v10 changes neither the cook nor the recipe.
+He moves to a bigger kitchen: **four times the practice
+services**, and a **notebook twice as wide**. Same gentle
+practice, same exam, same bars. If the drift gap closes,
+the recipe was starved. If it does not, the ceiling is the
+architecture at this scale of world, and that is a finding
+too.
+
+**The model.** `ActionJEPA(use_action=True)` with the
+scale package below — the package is the section's single
+intervention, its components declared together, here:
+
+- **(a) Data ×4.** 2,048 random-policy training clips,
+  drawn from the *same* train stream as §17/§18:
+  `make_interactive_sequences(2048, seed=31000)`. The
+  generator consumes one rng stream sequentially, so clips
+  0–511 of this draw are bit-identical to v8/v9's entire
+  training set (verified before training) and clips
+  512–2047 are fresh draws further down the same
+  base-31000 stream. No clip from the validation (32000),
+  test (33000) or planning (34000) bases is in the training
+  data — the split separation is the base discipline,
+  unchanged.
+- **(b) Embedding 64 → 128.** `ActionJEPA(emb_dim=128)`:
+  the encoder's conv trunk is unchanged; its head widens
+  only at the final projection (Linear(128, 128) +
+  LayerNorm(128)). The predictor's hidden width stays 128;
+  its input becomes [z_{t−1}, z_t, one-hot(a_t)] at
+  2·128 + 5 = 261 and its output 128. Total parameters
+  237,824 (v8-steady: 204,800). Nothing else in the
+  architecture changes.
+- **(c) Steps.** 30 epochs at batch 64 over 2,048 clips =
+  960 optimiser steps, 4× v8-steady's 240 — comparable-or-
+  more by construction. A pre-training timing probe
+  (2 epochs, discarded) measured ~9.9 s/epoch, projecting
+  ~5 min of training wall — inside the ~20 min sanity cap,
+  so **no epoch reduction is declared**: the full package
+  runs as specified. Adam 2e-3, seed 0, as in §17.
+
+**The recipe — v8-steady's, exactly.** One-step
+action-conditioned loss + the arm-C rollout dose (K = 4,
+weight 0.3, unrolled on the model's own predictions
+conditioned on the clips' actual future actions) +
+variance hinge, gradient clipping at norm 1.0 — the
+`steady` variant of §17, unchanged in every constant.
+Against v8-steady the changed variables are the scale
+package (a)+(b)+(c) and nothing else.
+
+**Exams — §17/§18's, identical protocols.** (a) Teacher-
+forced one-step MSE on test base 33000, overall and on
+push transitions, next to v8-steady's 0.127. (b) Rollout
+drift under true actions on the same test clips, curve A
+(K = 8, the §17 protocol) and curve B (K = 10, §18), next
+to steady's curves (h8 1.060). (c) **Primary:** the
+open-loop planning exam — the same 128 episodes from base
+34000, H = 10, N = 256 shared candidates, 8×8 target,
+ridge probe (α = 1.0) fitted on train-split embeddings
+only (the §17 default: the first 512 clips of base 31000,
+a subset of v10's training stream). (d) **Secondary (no
+bars):** closed-loop MPC for v10 on the same episodes,
+candidate stream seed 44000 exactly as in §18. Before any
+v10 number is believed, the harness must reproduce §17/§18:
+the planning baselines (random 10/128, no-op 8/128, oracle
+128/128) and v8/v8-steady's drift h8 through §17's own
+code. (This check was run before training: **all matched**,
+baselines exact and drift h8 to < 1e-9 for both §17
+models.) Failure anatomy, if planning still fails: the
+distribution of final distance-to-goal on v10's failed
+episodes against v8's failure mean (~11.9 px), plus the
+§18 covariates — no-op distance and the oracle's push
+count — split by v10 success/failure, so "failures
+concentrate in high-push episodes" is checked, not
+assumed. Reported as description, never as a verdict.
+
+**Pre-registered bars** (§15.5 discipline; the standing
+bars, **not moved, not softened**):
+
+- **(i) Planning.** v10's open-loop success rate over the
+  128 planning episodes is **≥ 2× the random-action
+  baseline** — with the baseline at 10/128, that is
+  **≥ 20/128** — AND **≥ 50% of the oracle planner's
+  success rate** — with the oracle at 128/128, that is
+  **≥ 64/128**. Both halves reported separately.
+- **(ii) Drift.** v10's rollout drift under true actions
+  at **h = 8 ≤ 0.65** (curve A, test base 33000).
+
+**Declared deviations from §17/§18.** The scale package
+(a)–(c) above, and nothing else: same world, same
+impulse, same splits, same planner, same episodes, same
+probe discipline, same baselines, same bars.
+
+One configuration, one training run: if something is
+broken, the bug gets fixed and named; the recipe does not
+get iterated against the exam numbers.
