@@ -1526,3 +1526,109 @@ checkpoints). Committed results: `results/tidyup_results.json`
 reporting, two-seed summaries); seed-1 checkpoints and train logs
 under `artifacts/tidyup/<model>_seed1/`; tests 64 passed (58 + 6
 new). v1–v6 results and checkpoints untouched.
+
+## 16. v7 — masked prediction: the real V-JEPA recipe (Dec 28, 2026)
+
+### 16.1 Pre-registration (written before the v7 model was trained)
+
+Every model so far (v1–v6) learned by predicting the **next** frame's
+embedding. The field note in §14.1 records what this project has been
+missing: real V-JEPA / V-JEPA 2 pre-training hides chunks of the
+video and learns to predict the hidden parts' embeddings from the
+visible context — in meaning-space, never pixels. The busboy
+version: the cook blacks out three frames of the security tape with
+a marker, and the trainee must write down what the note for those
+frames *should* say, using only the frames he can still see. He
+never repaints the missing pictures; he writes the missing lines of
+the note.
+
+**v7 changes ONLY the training task.** World, CNN encoder
+architecture, 64-d embedding, 512 training clips (seed base 1000),
+30 epochs, Adam lr 2e-3, batch 64, training seed 0 — all the v2
+recipe, unchanged.
+
+**The task.** For each 16-frame training clip, ONE contiguous block
+of frames is hidden: block length sampled uniformly from {3, 4, 5,
+6}, start uniform over the positions where a block of that length
+fits, resampled every time the clip is seen. The sequence model
+sees, at each position, either the frame's true embedding
+(visible) or a learned **mask token** (hidden), plus a learned
+positional embedding at every position. The sequence model is a
+small Transformer encoder (2 layers, d_model 64, 4 heads,
+feedforward 128, no dropout) — V-JEPA 2's predictor is a
+transformer; this is its toy-scale analogue, chosen over a
+per-frame MLP-from-neighbours because it lets every visible frame
+inform every hidden one, which is the point of the recipe. Loss =
+MSE between the predicted embeddings at the hidden positions and
+the encoder's actual embeddings of the hidden frames, plus the
+VICReg variance hinge. No pixel is ever predicted or reconstructed.
+
+**Declared deviations from real V-JEPA 2** (kept minimal, each
+justified):
+
+1. **No EMA target encoder.** Real V-JEPA encodes the targets with
+   an exponential-moving-average copy of the encoder. v7's targets
+   are its own encoder's outputs under **stop-gradient**, guarded
+   by the variance hinge — the exact anti-collapse pair v1–v6
+   trained with, without collapse. Justification: an EMA target
+   encoder is a *second* changed variable (different target
+   dynamics, a new momentum hyperparameter), and it would confound
+   the frozen-note exam below, whose whole point is to isolate what
+   the *task* does to the note. If v7's note turns out worse, this
+   deviation is a named suspect, not a hidden one.
+2. **No ViT, no large-scale video, no spatial masking.** The encoder
+   stays the project's small CNN on 32×32 frames, and masking is
+   temporal blocks only (the world has one object; spatial patches
+   are not where its physics lives). Scale differences from the
+   real system are the standing toy-world caveat, as throughout.
+
+**Collapse check (declared in advance).** Per-dimension embedding
+std on held-out possible clips and the §11 probes are reported
+whatever they show; a collapsed or near-collapsed embedding (dims
+with std < 0.1) would be reported as a failure of the run, not
+quietly retrained away.
+
+**Exam (a) — masked-surprise detection.** For each eval clip and
+each frame position t, hide frame t *alone*, predict its embedding
+from the other 15 frames, and take the prediction error at t as the
+surprise at t. (Training hides blocks of 3–6; the exam hides single
+frames — a deliberately different, finer probe of the same skill,
+declared here so it cannot be mistaken for a train/test match.)
+Clip scores are the mean / max surprise over positions, aggregated
+exactly as prior exams aggregate per-transition errors. Reported on
+the **original test split** (val base 2000 / test base 3000) and the
+**§15 big test** (test base 23000, thresholds from the enlarged
+validation, base 22000); thresholds from the matching validation
+split only.
+
+**Exam (b) — the frozen-note exam (headline).** Freeze the v7
+encoder. Train a **fresh** standard context-2 one-step predictor —
+the v2 predictor recipe verbatim (Predictor architecture, Adam
+2e-3, 30 epochs, batch 64, seed 0) — on the frozen v7 embeddings of
+the standard base-1000 training clips. Then run the standard §8
+one-step exam and the §9 rollout protocols, on the original test
+and the big test. **Control:** the identical frozen-note exam on
+the frozen **v2 encoder** — same reader, v2's note. The control
+also sanity-checks the exam: it should land near v2's published
+numbers (original test AUC 0.986 / h8 drift 0.922; big test 0.991 /
+0.879, §15), with an expected small gap because v2's own predictor
+co-adapted with its encoder during v2 training while the control's
+reader is fitted afterwards to the frozen note. This exam answers
+the section's real question — *whose training task writes the
+better note, when the same reader studies it?* — separately from
+exam (a)'s question, which is whether the masked model is itself a
+good trick-spotter.
+
+**Pre-registered bars** (§15.5 discipline: stable quantities only —
+AUC and absolute drift; per-type detection rates and probe R² are
+reporting-only, never verdicts):
+
+- **(i)** masked-surprise AUC (mean scorer, big test) **≥ 0.975**;
+- **(ii)** frozen-note exam: v7-note one-step AUC (mean scorer, big
+  test) **≥ 0.975** AND v7-note rollout drift at h=8 (big test)
+  **≤ 0.65**.
+
+Verdicts are reported per bar, and the bars are not moved after the
+results are seen. One mask configuration, one training run: if
+something is broken, the bug gets fixed and named; the recipe does
+not get iterated against the test numbers.

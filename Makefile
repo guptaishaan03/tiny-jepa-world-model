@@ -69,8 +69,24 @@ tidyup:
 
 all: train evaluate
 
+# v7: see train-v7 / evaluate-v7 / all-v7 at the end of this file
+
 all-v2: train-v2 evaluate-v2
 
 all-v4: train-v4 evaluate-v4
 
 all-v6: train-v6 evaluate-v6
+
+# v7: masked prediction -- the real V-JEPA task. One contiguous block
+# of 3-6 frames hidden per clip; predict the hidden frames' embeddings
+# from the visible context (transformer sequence model). Evaluation
+# runs exam (a) masked-surprise and exam (b) frozen-note (v7 vs the
+# v2-encoder control) on the original and S15 big tests. Writes
+# results/v7_results.json; checkpoints under artifacts/v7/.
+train-v7:
+	.venv/bin/python -m src.train_v7
+
+evaluate-v7:
+	.venv/bin/python -m src.evaluate_v7
+
+all-v7: train-v7 evaluate-v7
