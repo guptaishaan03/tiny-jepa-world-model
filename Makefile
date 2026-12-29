@@ -84,9 +84,9 @@ all-v6: train-v6 evaluate-v6
 # v2-encoder control) on the original and S15 big tests. Writes
 # results/v7_results.json; checkpoints under artifacts/v7/.
 train-v7:
-	.venv/bin/python -m src.train_v7
+	python -m src.train_v7
 
 evaluate-v7:
-	.venv/bin/python -m src.evaluate_v7
+	python -m src.evaluate_v7
 
 all-v7: train-v7 evaluate-v7
