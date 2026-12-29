@@ -1250,3 +1250,84 @@ Committed results: `results/v6_results.json` (pre-registration,
 all three exams, per-half probes, endpoints, decision);
 checkpoint and train log under `artifacts/v6/`; tests 58 passed
 (49 + 9 new). v1–v5 results and checkpoints untouched.
+
+## 14. Field notes — three reels Ishaan shared (Dec 28, 2026)
+
+Notes taken from three Instagram reels Ishaan sent to the JEPA Daily
+chat on Dec 28, 2026, kept here because each one touches a live thread
+in this report. Source for each note is the reel's caption (the
+creators' own text); where a reel's spoken content was not retrievable,
+that is stated. Claims are labelled with the project's standing rule:
+paper / code / weights = verified; anything else is a claim.
+
+### 14.1 How V-JEPA 2 trains — @techwithnt
+
+- Share link: https://www.instagram.com/share/FZUAB3MOX
+  (resolves to https://www.instagram.com/reel/DTeo-otjtyb/)
+- The reel's explanation, in its own framing: feed V-JEPA 2 a short
+  video clip, hide ("mask") big chunks of some frames, and let two
+  parts work together — an **encoder** turns what is still visible
+  into a compact "meaning code" (an embedding), and a **predictor**
+  guesses the missing parts *in meaning-space*, not by repainting
+  pixels. Guess vs the real hidden parts gives an error, the error
+  updates the model, and repeating this over huge amounts of video is
+  what teaches rules like object permanence ("objects keep moving
+  even when you can't see them"), gravity, and "cars don't teleport."
+- Why it matters here: this is the masking half of the JEPA training
+  story that this toy project does *not* use — our models are never
+  masked; they predict the *next* frame's embedding from previous
+  frames (temporal prediction, §3). Real V-JEPA pre-training leans on
+  masked prediction across space and time. If this project ever moves
+  toward the real recipe, a masked-prediction variant is the obvious
+  candidate, and this reel is a clean beginner-level statement of it.
+- Status: the mechanism described matches Meta's published V-JEPA 2
+  description (paper and code public, §1) — **verified as a
+  description of V-JEPA 2**, in the creator's simplified words.
+
+### 14.2 The Platonic Representation Hypothesis — @realrobertgutierrez
+
+- Share link: https://www.instagram.com/share/Gde7ffoNN
+  (resolves to https://www.instagram.com/reel/DfU_dbyKR5_/)
+- The caption's claim: a recent paper associated with Yann LeCun and
+  Randall Balestriero on the **Platonic Representation Hypothesis** —
+  the idea that different models, trained on different data and
+  modalities, converge toward the *same* underlying representation of
+  the world — supposedly "proves" that the current compute buildout
+  (scaling next-token prediction) is "the wrong lever." The reel
+  offers the paper to anyone who comments "PLATO."
+- Notes: (1) The hypothesis itself is a real, named research topic
+  (the term comes from Huh et al., 2024; Balestriero and LeCun have
+  written on representation learning and JEPA in this direction).
+  (2) The reel's stronger framing — "proves the buildout is on the
+  wrong lever" — is the creator's interpretation, not a paper's
+  conclusion; no paper "proves" an industry strategy wrong.
+  (3) The reel's spoken content was not retrievable from the link;
+  this note rests on the caption and its keyword list only.
+- Why it matters here: if representations really do converge across
+  models, then *what* a representation contains (our X-ray question,
+  §11) matters more than which architecture produced it — and our
+  finding that two differently-trained halves each independently
+  encode position and velocity (§13) is a toy-scale echo of exactly
+  that convergence idea. An echo, not evidence — labelled as such.
+- Status: **topic real, reel's headline claim unverified as stated.**
+
+### 14.3 "JEPA is completely solved" — @gigaqian
+
+- Share link: https://www.instagram.com/share/EQglPsWhc
+  (resolves to https://www.instagram.com/reel/Dg8uufkpfly/)
+- The reel covers the Dec 13, 2026 viral claim already tracked in §1
+  and the daily digest: Junhan Sun, a first-year PhD student at
+  Zhejiang University, posted that he has "completely solved" JEPA;
+  LeCun replied with an eyes emoji. The creator states the facts
+  plainly: at posting time there was **no paper, no code, no demo**,
+  and Sun's published work is small robot-control tasks.
+- The creator's proposed test, worth adopting verbatim in spirit: he
+  is right *if* an open model matches top models with far less
+  compute **and** independent labs reproduce it; he is wrong *if* the
+  code never ships or it only works on toy tasks.
+- Why it matters here: this is the standing example of the project's
+  verification rule (no paper/code/weights = not verified), and the
+  reel's two-part test — *ships openly* and *reproduces
+  independently* — is a good plain-language version of it. As of this
+  note (Dec 28, 2026), the claim's status is unchanged: **not
+  verified.**
