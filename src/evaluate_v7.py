@@ -157,6 +157,11 @@ def main(v7_path: Path = ROOT / "artifacts" / "v7" / "model.pt",
     torch.set_num_threads(4)
     t0 = time.time()
     model = load_masked(v7_path)
+    # Count BEFORE exam (b): train_fresh_predictor freezes the
+    # encoder it is handed (the v7 exam passes model.encoder), and
+    # count_parameters counts requires_grad params only -- counting
+    # afterwards would silently drop the frozen encoder.
+    n_params = count_parameters(model)
     train_log = json.loads(
         (ROOT / "artifacts" / "v7" / "train_log.json").read_text())
 
@@ -256,7 +261,7 @@ def main(v7_path: Path = ROOT / "artifacts" / "v7" / "model.pt",
     results = {
         "version": "v7-masked-prediction",
         "preregistration": PREREGISTRATION,
-        "params": count_parameters(model),
+        "params": n_params,
         "training": train_log,
         "method": {
             "exam_a": "single-frame masked surprise (see module "

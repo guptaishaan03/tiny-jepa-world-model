@@ -291,7 +291,7 @@ def train_fresh_predictor(encoder: nn.Module, frames: torch.Tensor,
             opt.zero_grad()
             loss.backward()
             opt.step()
-            tot += float(loss) * len(idx)
+            tot += float(loss.detach()) * len(idx)
         history.append({"epoch": epoch + 1, "pred_loss": tot / n})
     predictor.eval()
     info = {"epochs": epochs, "seed": seed, "lr": lr,

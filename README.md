@@ -289,11 +289,36 @@ the other): that ratio was noise. Full plan, tables and verdicts:
 [REPORT.md](REPORT.md) §15. Committed results:
 `results/tidyup_results.json` (reproduce: `make tidyup`).
 
+## Results — v7: black out the tape (masked prediction)
+
+v1–v6 all learned by guessing the *next* second. Real V-JEPA 2
+learns differently: the cook blacks out a few frames of the security
+tape, and the trainee must write what the note for those frames
+*should* say, from the frames he can still see. v7 tried exactly
+that — same kitchen, same note, one block of 3–6 frames hidden per
+clip — and sat two exams: spotting tricks by hiding one frame at a
+time, and a **frozen-note exam** where a fresh standard reader
+studies each model's frozen note (v7's vs v2's, same reader).
+
+Straight answer: **it lost, on both exams.** Masked-surprise AUC
+0.900 (the bar was 0.975; teleports especially slip through, because
+frames on both sides let the model bridge the jump). And the
+frozen-note exam: a reader on v7's note scores AUC 0.968 with 8-step
+drift **2.09**, while the same reader on v2's note scores 0.999 with
+drift **0.41**. The note still *contains* the physics — probes read
+position at R² 0.99 — but it isn't built for walking forward:
+guessing from your own guesses wanders off it. Filling gaps from
+both sides and predicting the future turn out to be different
+skills, and this project's exams reward the second. Full
+pre-registration, tables and verdict: [REPORT.md](REPORT.md) §16.
+Committed results: `results/v7_results.json` (reproduce:
+`make all-v7`).
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 64 tests
+make test                         # 70 tests
 make train                        # v1: ~70 s on CPU -> artifacts/model.pt
 make evaluate                     # v1: -> artifacts/results.json
 make train-v2                     # v2: -> artifacts/v2/model.pt
@@ -305,6 +330,7 @@ make xray                         # embedding X-ray (probes/drift/ablation) -> r
 make sweep-v5                     # v5 gentle-dose sweep (trains arms A-D) -> results/v5_sweep_results.json
 make all-v6                       # v6 split-note: train + evaluate -> results/v6_results.json
 make tidyup                       # S15 robustness study: seed-1 retrains + big test -> results/tidyup_results.json
+make all-v7                       # v7 masked prediction: train + both exams -> results/v7_results.json
 ```
 
 Or step by step: `python -m src.train`, then `python -m src.evaluate`
@@ -358,6 +384,9 @@ src/xray.py              embedding X-ray: linear probes, per-dim drift, ablation
 src/sweep_v5.py          v5 gentle-dose sweep: pre-registered arms, decision rule
 src/evaluate_v6.py       v6 split-note evaluation: sharp / steady / combined exams, per-half probes
 src/tidyup.py            S15 robustness study: second seeds, big test set, bar reporting
+src/masked.py            v7 masked prediction: mask sampler, transformer sequence model, frozen-note reader
+src/train_v7.py          v7 training (masked task, v2 protocol otherwise)
+src/evaluate_v7.py       v7 exams: (a) masked-surprise, (b) frozen-note vs the v2 control
 tests/            physics sanity, model shapes, metric correctness
 docs/RESEARCH.md  approaches considered and why this one won
 REPORT.md         the full report: method, results, weaknesses, roadmap

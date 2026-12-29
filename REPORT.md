@@ -1632,3 +1632,149 @@ Verdicts are reported per bar, and the bars are not moved after the
 results are seen. One mask configuration, one training run: if
 something is broken, the bug gets fixed and named; the recipe does
 not get iterated against the test numbers.
+
+### 16.2 Method, as run
+
+Implemented in `src/masked.py` (model, mask sampler, frozen-note
+reader), `src/train_v7.py` (`make train-v7`) and
+`src/evaluate_v7.py` (`make evaluate-v7`). Exactly the §16.1 design:
+one contiguous block per clip (length uniform in {3..6}, start
+uniform over valid positions, resampled per batch from a dedicated
+seed-0 generator), learned mask token + learned positional
+embeddings, 2-layer transformer (d_model 64, 4 heads, feedforward
+128, dropout 0), MSE to stop-gradient encoder embeddings at hidden
+positions + variance hinge (weight 1.0). 230,912 parameters
+(encoder 162,880 — unchanged; sequence model 66,944; mask token +
+positions 1,088). Training took 88.7 s CPU; masked prediction loss
+0.692 → 0.276, variance hinge ≈ 0.001 by the end.
+
+**No collapse.** Per-dimension embedding std on the training clips:
+mean 1.071, min 0.993. On held-out possible clips: mean 1.069, min
+1.004, zero dims below 0.1. The stop-gradient + hinge pair held
+without an EMA teacher, as it did in v1–v6.
+
+One bug was found and fixed during evaluation (in the *reporting*
+path, not the model): the first evaluation run recorded the model's
+parameter count *after* the frozen-note exam had frozen the v7
+encoder, and `count_parameters` counts only trainable parameters,
+so it silently dropped the encoder (68,032 recorded vs the true
+230,912). The count is now taken before the exam, the evaluation
+was re-run end to end, and every number below reproduced exactly.
+
+### 16.3 Results
+
+**Exam (a) — masked-surprise** (single-frame masking; mean scorer
+primary):
+
+| Split | AUC mean / max | Detect | False alarms | Teleport | Vanish | Pass-through | Reversal |
+|---|---|---|---|---|---|---|---|
+| original test | 0.870 / 0.802 | 0.758 | 0.141 | 0.41 | 0.91 | 1.00 | 0.72 |
+| **big test** | **0.900 / 0.833** | 0.840 | 0.158 | 0.61 | 0.92 | 1.00 | 0.83 |
+
+(Per-type columns are the mean scorer's detection rates —
+reporting-only per §16.1.) For scale: every one-step model in
+§8–§15 scores AUC 0.98–0.99 on these splits. The masked model's
+blind spot is **teleport** (0.41 / 0.61): with frames on *both*
+sides of the hidden frame visible, the model can bridge across a
+jump — the frames after a teleport agree with the new position, so
+a hidden frame near the jump is partly explainable from its
+neighbours, and the surprise is diluted. Pass-through (1.00) and
+vanish (0.92) break the visible context itself and stay obvious.
+Exam (a) also carries its declared caveat: the model trained on
+blocks of 3–6 and was examined on single hidden frames.
+
+**Exam (b) — frozen-note** (fresh v2-recipe reader per encoder;
+drift = §9 shared-start rollout error on possible clips):
+
+| Note | Split | AUC mean / max | Reversal | Detect | FA | Drift h1/2/4/8 |
+|---|---|---|---|---|---|---|
+| **v7 (masked)** | original | 0.964 / 0.955 | 0.53 | 0.812 | 0.023 | 0.005 / 0.023 / 0.182 / 2.355 |
+| **v7 (masked)** | **big** | **0.968 / 0.963** | 0.62 | 0.871 | 0.018 | 0.005 / 0.022 / 0.180 / **2.086** |
+| v2 (control) | original | 0.997 / 0.998 | 0.94 | 0.945 | 0.008 | 0.006 / 0.026 / 0.128 / 0.465 |
+| v2 (control) | **big** | **0.999 / 1.000** | 0.96 | 0.986 | 0.018 | 0.005 / 0.022 / 0.102 / **0.413** |
+
+Both readers fit their note's one-step pairs well (final training
+MSE 0.0091 on v7's note, 0.0058 on v2's), and at h=1–2 the two
+notes' drift is indistinguishable. The difference explodes only
+under iteration: by h=8 the v7 note's rollout error is 2.086 —
+**worse than the untrained model's h8 rollout error (~0.98, §9)**
+and 5× the control's 0.413. The v7 note is one-step-*readable* but
+not *iterable*: a reader's own predictions, fed back as context,
+walk off the geometry the reader was trained on, because masked
+training never asked the note to be self-consistent under forward
+chaining — every hidden frame was predicted from *true* neighbours
+on both sides.
+
+**Control sanity.** The frozen-note exam is, if anything, generous
+to a note: the control's fresh reader *beats* v2's own co-adapted
+predictor (AUC 0.997 vs published 0.986 on the original test; h8
+drift 0.465 vs 0.922). Why a reader fitted afterwards to a frozen
+note out-rolls the jointly trained predictor is its own open
+question (a plausible suspect is joint training's moving target:
+the predictor spends training chasing a shifting encoder), but the
+exam is identical for both notes, so the comparison stands — and
+it makes v7's failure stronger, not weaker: v7's note failed an
+exam that flattered the control.
+
+**Probes (reporting only).** The v7 note *contains* the physics,
+linearly readable at §11 levels: position R² x 0.991 / y 0.987
+(v2: 0.984–0.996); velocity from the embedding difference vx 0.652
+/ vy 0.657 (v2: 0.581 / 0.743); velocity from a context pair
+0.590 / 0.702. The failure is not missing information — it is
+geometry: what a linear probe can read is not necessarily what a
+predictor can stably iterate.
+
+### 16.4 Verdict (per the pre-registered bars)
+
+- **Bar (i)** — masked-surprise AUC ≥ 0.975 on the big test:
+  **0.900. FAIL.**
+- **Bar (ii)** — frozen-note v7 AUC ≥ 0.975 **and** h8 drift
+  ≤ 0.65 on the big test: AUC **0.968** (a near-miss, 0.007 short)
+  and h8 drift **2.086** (a bad miss). **FAIL** on both parts.
+
+**v7 does not beat next-frame training at this project's exams —
+on either exam, by either bar.** Masked prediction, in this one
+pre-registered configuration, produced a model that is a mediocre
+trick-spotter in its own native exam and a strictly worse note for
+the temporal reader than v2's. The honest reading of *why* has two
+parts. First, a genuine skill difference: masked prediction is
+bidirectional interpolation — fill the gap from both sides — while
+every exam here is forward-causal (predict the future, iterate
+your own guesses). The task and the exams reward different
+geometry, and §16.3's teleport result shows the mechanism in
+miniature. Second, a worse note *for temporal use specifically*:
+the note keeps the physics linearly readable (probes) but loses
+the smooth forward structure that one-step training builds in for
+free. Neither part contradicts V-JEPA 2's published results: the
+real system adds the EMA teacher v7 deliberately omitted, a ViT,
+internet-scale video and action-conditioned downstream training.
+Named suspects for the gap, in the order §16.1 declared them:
+(1) the missing EMA target encoder; (2) bidirectional task vs
+causal exams; (3) for exam (a) only, single-frame masking being
+outside the trained block distribution. Per the pre-registration,
+no tuning rounds were run against these numbers: one mask
+configuration, one run, reported as it landed.
+
+### 16.5 Caveats
+
+Single seed, single mask configuration, toy world — as throughout,
+and sharper here: this section licenses the claim "masked
+prediction as configured here loses to next-frame prediction on
+these exams", not "masked prediction is worse" in general. The
+frozen-note control outperforming v2's own predictor is an
+unplanned observation, reported as such; it was not a
+pre-registered question and gets no verdict. Exam (a)'s
+single-frame protocol was declared in §16.1 before training, but
+it remains true that a block-masked exam would be the
+distribution-matched variant; it was not run, because the
+pre-registration fixed the exam in advance.
+
+Reproduce with `make all-v7` (trains ~89 s, evaluates ~83 s).
+Committed results: `results/v7_results.json` (pre-registration,
+both exams on both splits, probes, bar verdicts); checkpoints
+under `artifacts/v7/` (model, train log, both frozen-note reader
+checkpoints); tests 70 passed (64 + 6 new: block contiguity and
+determinism, the no-leak property for hidden embeddings, mask-token
+placement, loss/gradient flow, masked-surprise shapes, frozen-note
+reader shapes with a bit-identical frozen encoder). v1–v6 results
+and checkpoints untouched.
