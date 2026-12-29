@@ -231,11 +231,41 @@ pre-registration, tables and caveats: [REPORT.md](REPORT.md) §12.
 Committed results: `results/v5_sweep_results.json` (reproduce:
 `make sweep-v5`).
 
+## Results — v6: one note, two pages (split-note)
+
+The X-ray's advice, built: the note's 64 lines are split into two
+pages of 32 from the start. **The sharp page** only ever practises
+one second ahead (v2's recipe — and the long-imagination training
+mathematically *cannot* reach it: no gradient path exists, pinned
+by a test). **The steady page** practises imagining ahead (the
+gentle 4-step, 0.3-strength dose from v5). They no longer fight
+because they no longer share lines. One shared encoder trunk,
+two heads, two predictors; 220,800 parameters (v2: 204,160 — the
+extra is predictor width, declared in advance).
+
+| Exam | Headline | Bar (set in advance) |
+|---|---|---|
+| Sharp page, one-step | AUC **0.983**, reversal 0.81 | reversal ≥ 0.85 ✗ |
+| Steady page, rollout | 8-step drift **0.532**, growth ×23.0 | drift ≤ 0.65 ✓, growth ≤ ×20 ✗ |
+| Combined (one model) | AUC 0.981, reversal **0.88** | — |
+
+**Verdict, honestly:** under the pre-registered rule, *v6 does not
+beat the trade-off either* — both sides miss by a little (reversal
+by 0.04, growth by ×3.0, the same low-first-step-error ratio trap
+that caught v5's best arm). What the split did prove: each page
+became a *complete* note on its own — in v2, half the note alone
+reads the ball's sideways speed at R² 0.31; in v6, each page alone
+reads it at 0.70+. And the combined model's reversal (0.88) is the
+best of any rollout-trained model here. Full pre-registration,
+tables, hypotheses and caveats: [REPORT.md](REPORT.md) §13.
+Committed results: `results/v6_results.json` (reproduce:
+`make all-v6`).
+
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt   # CPU-only PyTorch, numpy, pytest
-make test                         # 49 tests
+make test                         # 58 tests
 make train                        # v1: ~70 s on CPU -> artifacts/model.pt
 make evaluate                     # v1: -> artifacts/results.json
 make train-v2                     # v2: -> artifacts/v2/model.pt
@@ -245,6 +275,7 @@ make train-v4                     # v4: rollout training -> artifacts/v4/
 make evaluate-v4                  # v4 rollout + one-step eval -> results/v4_results.json
 make xray                         # embedding X-ray (probes/drift/ablation) -> results/xray_results.json
 make sweep-v5                     # v5 gentle-dose sweep (trains arms A-D) -> results/v5_sweep_results.json
+make all-v6                       # v6 split-note: train + evaluate -> results/v6_results.json
 ```
 
 Or step by step: `python -m src.train`, then `python -m src.evaluate`
@@ -296,6 +327,7 @@ src/evaluate_rollout.py  v3 multi-step rollout evaluation (drift + detection)
 src/evaluate_v4.py       v4 evaluation: v3 rollout protocols + v2 one-step protocol
 src/xray.py              embedding X-ray: linear probes, per-dim drift, ablation
 src/sweep_v5.py          v5 gentle-dose sweep: pre-registered arms, decision rule
+src/evaluate_v6.py       v6 split-note evaluation: sharp / steady / combined exams, per-half probes
 tests/            physics sanity, model shapes, metric correctness
 docs/RESEARCH.md  approaches considered and why this one won
 REPORT.md         the full report: method, results, weaknesses, roadmap

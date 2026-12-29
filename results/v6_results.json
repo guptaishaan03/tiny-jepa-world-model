@@ -1,0 +1,1867 @@
+{
+  "version": "v6-split-note",
+  "preregistration": {
+    "design": {
+      "embedding": "64-d, split by construction: sharp = dims 0-31, steady = dims 32-63",
+      "encoder": "one shared conv trunk + two heads (one per half); variance hinge applied per half",
+      "predictors": "one per half; each sees only its own half's last two embeddings (context=2 within the half)",
+      "sharp_recipe": "one-step loss only (v2 recipe); no rollout gradient reaches the sharp head/predictor",
+      "steady_recipe": "one-step loss + rollout loss, arm-C dose (K=4, weight 0.3), gradient clipping norm 1.0 as in v4/v5",
+      "fixed": "world, splits/seeds (train 1000, val 2000, test 3000), 512 train clips, 30 epochs, Adam lr 2e-3, seed 0; detection thresholds from validation only"
+    },
+    "decision_rule": {
+      "sharp_reversal_min": 0.85,
+      "sharp_mean_auc_min": 0.975,
+      "steady_drift_h8_max": 0.65,
+      "steady_growth_max": 20.0,
+      "statement": "v6 beats the trade-off iff BOTH hold on the test split: sharp-half reversal >= 0.85 AND sharp-half mean AUC >= 0.975 (v2 protocol) AND steady-half h8 drift <= 0.65 AND steady-half drift growth (h8/h1) <= x20 (v3 shared-start protocol). Exactly one side holding is a partial success; the bars are not moved after seeing results."
+    }
+  },
+  "model_checkpoint": "artifacts/v6/model.pt",
+  "params": 220800,
+  "training": {
+    "recipe": "shared trunk; sharp half one-step only; steady half one-step + rollout (arm-C dose)",
+    "rollout_steps_K": 4,
+    "rollout_weight": 0.3,
+    "epochs": 30,
+    "n_train": 512,
+    "seed": 0,
+    "grad_clip_norm": 1.0,
+    "train_wall_seconds": 67.64731097221375,
+    "first_pred_loss": 0.5995014011859894,
+    "final_pred_loss": 0.01931565976701677,
+    "first_pred_loss_sharp": 0.6400413550436497,
+    "final_pred_loss_sharp": 0.01620225061196834,
+    "first_pred_loss_steady": 0.5589614473283291,
+    "final_pred_loss_steady": 0.022429069504141808,
+    "first_rollout_loss_steady": 0.690460454672575,
+    "final_rollout_loss_steady": 0.09204195253551006
+  },
+  "method": {
+    "sharp_exam": "sharp-half (dims 0-31) one-step surprise with the sharp predictor; v2 protocol (src.evaluate summarise), thresholds from validation only",
+    "steady_exam": "steady-half (dims 32-63) rollout with the steady predictor; v3 protocols via src.evaluate_v4.rollout_block (shared-start drift + fixed-target detection)",
+    "combined_exam": "full-64 one-step surprise (both half predictions concatenated) and full-64 rollout, same protocols",
+    "probes": "S11 X-ray ridge probes (alpha=1.0, fit on validation possible clips, R^2 on test possible clips) restricted to each half's dims; v2's first/last 32 dims as the entangled control",
+    "endpoints": "v2, arm C, v4 re-reported from their saved results files; not retrained",
+    "hardware": "x86_64 CPU, torch threads=4, python 3.12.3"
+  },
+  "eval_wall_seconds": 5.17253851890564,
+  "sharp_exam_onestep": [
+    {
+      "model": "trained_jepa",
+      "auc": 0.98260498046875,
+      "threshold_from_validation": 0.032901037484407425,
+      "val_accuracy_at_threshold": 0.9765625,
+      "test_accuracy": 0.921875,
+      "mean_surprise_possible": 0.016255538910627365,
+      "mean_surprise_impossible": 0.3514782786369324,
+      "overall_impossible_detection_rate": 0.90625,
+      "false_alarm_rate_on_possible": 0.0625,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 0.20336581766605377,
+          "detection_rate": 0.8125
+        },
+        "vanish": {
+          "mean_surprise": 0.5386700630187988,
+          "detection_rate": 1.0
+        },
+        "pass_through": {
+          "mean_surprise": 0.5880187749862671,
+          "detection_rate": 1.0
+        },
+        "reversal": {
+          "mean_surprise": 0.07585850358009338,
+          "detection_rate": 0.8125
+        }
+      }
+    },
+    {
+      "model": "trained_jepa_max",
+      "auc": 0.9930419921875,
+      "threshold_from_validation": 0.18341580778360367,
+      "val_accuracy_at_threshold": 1.0,
+      "test_accuracy": 0.96875,
+      "mean_surprise_possible": 0.03989550471305847,
+      "mean_surprise_impossible": 1.9821059703826904,
+      "overall_impossible_detection_rate": 0.9375,
+      "false_alarm_rate_on_possible": 0.0,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 1.6887080669403076,
+          "detection_rate": 0.8125
+        },
+        "vanish": {
+          "mean_surprise": 2.6322827339172363,
+          "detection_rate": 1.0
+        },
+        "pass_through": {
+          "mean_surprise": 2.931535243988037,
+          "detection_rate": 1.0
+        },
+        "reversal": {
+          "mean_surprise": 0.675898015499115,
+          "detection_rate": 0.9375
+        }
+      }
+    }
+  ],
+  "steady_exam_rollout": [
+    {
+      "horizon": 1,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.023148799315094948,
+        "rollout_mean_error_impossible": 0.17139172554016113,
+        "teacher_forced_mean_error_possible": 0.023148799315094948,
+        "teacher_forced_mean_error_impossible": 0.17139172554016113
+      },
+      "detection_fixed_targets": {
+        "auc": 0.75518798828125,
+        "threshold_from_validation": 0.04361625947058201,
+        "val_accuracy_at_threshold": 0.734375,
+        "test_accuracy": 0.73828125,
+        "mean_error_possible": 0.021198343485593796,
+        "mean_error_impossible": 0.4673960208892822,
+        "overall_impossible_detection_rate": 0.546875,
+        "false_alarm_rate_on_possible": 0.0703125,
+        "per_type": {
+          "teleport": {
+            "mean_error": 0.04347199946641922,
+            "detection_rate": 0.21875
+          },
+          "vanish": {
+            "mean_error": 0.6298395395278931,
+            "detection_rate": 0.65625
+          },
+          "pass_through": {
+            "mean_error": 1.153868556022644,
+            "detection_rate": 1.0
+          },
+          "reversal": {
+            "mean_error": 0.04240383207798004,
+            "detection_rate": 0.3125
+          }
+        }
+      }
+    },
+    {
+      "horizon": 2,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.06431640684604645,
+        "rollout_mean_error_impossible": 0.42219531536102295,
+        "teacher_forced_mean_error_possible": 0.021808549761772156,
+        "teacher_forced_mean_error_impossible": 0.2834126353263855
+      },
+      "detection_fixed_targets": {
+        "auc": 0.84112548828125,
+        "threshold_from_validation": 0.1704026460647583,
+        "val_accuracy_at_threshold": 0.8125,
+        "test_accuracy": 0.796875,
+        "mean_error_possible": 0.06887486577033997,
+        "mean_error_impossible": 1.209942102432251,
+        "overall_impossible_detection_rate": 0.6640625,
+        "false_alarm_rate_on_possible": 0.0703125,
+        "per_type": {
+          "teleport": {
+            "mean_error": 0.20855146646499634,
+            "detection_rate": 0.28125
+          },
+          "vanish": {
+            "mean_error": 1.9398301839828491,
+            "detection_rate": 0.875
+          },
+          "pass_through": {
+            "mean_error": 2.4160265922546387,
+            "detection_rate": 1.0
+          },
+          "reversal": {
+            "mean_error": 0.2753600776195526,
+            "detection_rate": 0.5
+          }
+        }
+      }
+    },
+    {
+      "horizon": 4,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.19026216864585876,
+        "rollout_mean_error_impossible": 0.9733792543411255,
+        "teacher_forced_mean_error_possible": 0.02147531509399414,
+        "teacher_forced_mean_error_impossible": 0.5161245465278625
+      },
+      "detection_fixed_targets": {
+        "auc": 0.940673828125,
+        "threshold_from_validation": 0.24007504433393478,
+        "val_accuracy_at_threshold": 0.8984375,
+        "test_accuracy": 0.828125,
+        "mean_error_possible": 0.20414550602436066,
+        "mean_error_impossible": 1.8678518533706665,
+        "overall_impossible_detection_rate": 0.921875,
+        "false_alarm_rate_on_possible": 0.265625,
+        "per_type": {
+          "teleport": {
+            "mean_error": 0.8844109773635864,
+            "detection_rate": 0.71875
+          },
+          "vanish": {
+            "mean_error": 2.5109055042266846,
+            "detection_rate": 1.0
+          },
+          "pass_through": {
+            "mean_error": 2.699209690093994,
+            "detection_rate": 1.0
+          },
+          "reversal": {
+            "mean_error": 1.3768812417984009,
+            "detection_rate": 0.96875
+          }
+        }
+      }
+    },
+    {
+      "horizon": 8,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.5318918824195862,
+        "rollout_mean_error_impossible": 1.5513432025909424,
+        "teacher_forced_mean_error_possible": 0.022304717451334,
+        "teacher_forced_mean_error_impossible": 0.5863932371139526
+      },
+      "detection_fixed_targets": {
+        "auc": 0.8038330078125,
+        "threshold_from_validation": 1.2266843914985657,
+        "val_accuracy_at_threshold": 0.796875,
+        "test_accuracy": 0.73046875,
+        "mean_error_possible": 0.5035452246665955,
+        "mean_error_impossible": 1.5519614219665527,
+        "overall_impossible_detection_rate": 0.5234375,
+        "false_alarm_rate_on_possible": 0.0625,
+        "per_type": {
+          "teleport": {
+            "mean_error": 1.4553325176239014,
+            "detection_rate": 0.4375
+          },
+          "vanish": {
+            "mean_error": 0.5347576141357422,
+            "detection_rate": 0.09375
+          },
+          "pass_through": {
+            "mean_error": 2.042428970336914,
+            "detection_rate": 0.8125
+          },
+          "reversal": {
+            "mean_error": 2.175326108932495,
+            "detection_rate": 0.75
+          }
+        }
+      }
+    }
+  ],
+  "combined_onestep": [
+    {
+      "model": "trained_jepa",
+      "auc": 0.981201171875,
+      "threshold_from_validation": 0.03526920638978481,
+      "val_accuracy_at_threshold": 0.96875,
+      "test_accuracy": 0.92578125,
+      "mean_surprise_possible": 0.019491149112582207,
+      "mean_surprise_impossible": 0.36518537998199463,
+      "overall_impossible_detection_rate": 0.921875,
+      "false_alarm_rate_on_possible": 0.0703125,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 0.20822300016880035,
+          "detection_rate": 0.8125
+        },
+        "vanish": {
+          "mean_surprise": 0.5668153762817383,
+          "detection_rate": 1.0
+        },
+        "pass_through": {
+          "mean_surprise": 0.6033890247344971,
+          "detection_rate": 1.0
+        },
+        "reversal": {
+          "mean_surprise": 0.08231424540281296,
+          "detection_rate": 0.875
+        }
+      }
+    },
+    {
+      "model": "trained_jepa_max",
+      "auc": 0.991943359375,
+      "threshold_from_validation": 0.21730953454971313,
+      "val_accuracy_at_threshold": 1.0,
+      "test_accuracy": 0.97265625,
+      "mean_surprise_possible": 0.05044246464967728,
+      "mean_surprise_impossible": 2.0184619426727295,
+      "overall_impossible_detection_rate": 0.9453125,
+      "false_alarm_rate_on_possible": 0.0,
+      "per_type": {
+        "teleport": {
+          "mean_surprise": 1.7540048360824585,
+          "detection_rate": 0.8125
+        },
+        "vanish": {
+          "mean_surprise": 2.6228106021881104,
+          "detection_rate": 1.0
+        },
+        "pass_through": {
+          "mean_surprise": 2.980090379714966,
+          "detection_rate": 1.0
+        },
+        "reversal": {
+          "mean_surprise": 0.7169417142868042,
+          "detection_rate": 0.96875
+        }
+      }
+    }
+  ],
+  "combined_rollout": [
+    {
+      "horizon": 1,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.020329555496573448,
+        "rollout_mean_error_impossible": 0.16742859780788422,
+        "teacher_forced_mean_error_possible": 0.020329555496573448,
+        "teacher_forced_mean_error_impossible": 0.16742859780788422
+      },
+      "detection_fixed_targets": {
+        "auc": 0.76739501953125,
+        "threshold_from_validation": 0.042150719091296196,
+        "val_accuracy_at_threshold": 0.7421875,
+        "test_accuracy": 0.7265625,
+        "mean_error_possible": 0.017831899225711823,
+        "mean_error_impossible": 0.44798409938812256,
+        "overall_impossible_detection_rate": 0.5078125,
+        "false_alarm_rate_on_possible": 0.0546875,
+        "per_type": {
+          "teleport": {
+            "mean_error": 0.040231119841337204,
+            "detection_rate": 0.125
+          },
+          "vanish": {
+            "mean_error": 0.6015545129776001,
+            "detection_rate": 0.65625
+          },
+          "pass_through": {
+            "mean_error": 1.1121056079864502,
+            "detection_rate": 1.0
+          },
+          "reversal": {
+            "mean_error": 0.03804513439536095,
+            "detection_rate": 0.25
+          }
+        }
+      }
+    },
+    {
+      "horizon": 2,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.06083828955888748,
+        "rollout_mean_error_impossible": 0.42307913303375244,
+        "teacher_forced_mean_error_possible": 0.018864665180444717,
+        "teacher_forced_mean_error_impossible": 0.2748045325279236
+      },
+      "detection_fixed_targets": {
+        "auc": 0.849609375,
+        "threshold_from_validation": 0.15324410796165466,
+        "val_accuracy_at_threshold": 0.8203125,
+        "test_accuracy": 0.80078125,
+        "mean_error_possible": 0.0613119900226593,
+        "mean_error_impossible": 1.2365190982818604,
+        "overall_impossible_detection_rate": 0.671875,
+        "false_alarm_rate_on_possible": 0.0703125,
+        "per_type": {
+          "teleport": {
+            "mean_error": 0.21778401732444763,
+            "detection_rate": 0.28125
+          },
+          "vanish": {
+            "mean_error": 1.8490142822265625,
+            "detection_rate": 0.875
+          },
+          "pass_through": {
+            "mean_error": 2.6131885051727295,
+            "detection_rate": 1.0
+          },
+          "reversal": {
+            "mean_error": 0.26608964800834656,
+            "detection_rate": 0.53125
+          }
+        }
+      }
+    },
+    {
+      "horizon": 4,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.21513241529464722,
+        "rollout_mean_error_impossible": 1.016947865486145,
+        "teacher_forced_mean_error_possible": 0.01808089390397072,
+        "teacher_forced_mean_error_impossible": 0.499040424823761
+      },
+      "detection_fixed_targets": {
+        "auc": 0.94586181640625,
+        "threshold_from_validation": 0.3838218152523041,
+        "val_accuracy_at_threshold": 0.9140625,
+        "test_accuracy": 0.875,
+        "mean_error_possible": 0.2116193324327469,
+        "mean_error_impossible": 2.0343008041381836,
+        "overall_impossible_detection_rate": 0.8828125,
+        "false_alarm_rate_on_possible": 0.1328125,
+        "per_type": {
+          "teleport": {
+            "mean_error": 1.0866692066192627,
+            "detection_rate": 0.59375
+          },
+          "vanish": {
+            "mean_error": 2.8112478256225586,
+            "detection_rate": 1.0
+          },
+          "pass_through": {
+            "mean_error": 2.7727599143981934,
+            "detection_rate": 1.0
+          },
+          "reversal": {
+            "mean_error": 1.466526746749878,
+            "detection_rate": 0.9375
+          }
+        }
+      }
+    },
+    {
+      "horizon": 8,
+      "drift_shared_starts": {
+        "rollout_mean_error_possible": 0.707289457321167,
+        "rollout_mean_error_impossible": 1.623544692993164,
+        "teacher_forced_mean_error_possible": 0.018652744591236115,
+        "teacher_forced_mean_error_impossible": 0.5629422068595886
+      },
+      "detection_fixed_targets": {
+        "auc": 0.78076171875,
+        "threshold_from_validation": 1.054913878440857,
+        "val_accuracy_at_threshold": 0.7890625,
+        "test_accuracy": 0.70703125,
+        "mean_error_possible": 0.6450526118278503,
+        "mean_error_impossible": 1.5610265731811523,
+        "overall_impossible_detection_rate": 0.609375,
+        "false_alarm_rate_on_possible": 0.1953125,
+        "per_type": {
+          "teleport": {
+            "mean_error": 1.420992136001587,
+            "detection_rate": 0.5625
+          },
+          "vanish": {
+            "mean_error": 0.6249837875366211,
+            "detection_rate": 0.1875
+          },
+          "pass_through": {
+            "mean_error": 1.97304105758667,
+            "detection_rate": 0.90625
+          },
+          "reversal": {
+            "mean_error": 2.2250890731811523,
+            "detection_rate": 0.78125
+          }
+        }
+      }
+    }
+  ],
+  "probes_per_half": {
+    "v6_sharp_half_dims0_31": {
+      "position_r2": {
+        "x": 0.9929758558154148,
+        "y": 0.9830016196232115
+      },
+      "velocity_r2": {
+        "vx": 0.7169415890011448,
+        "vy": 0.6812882282132009
+      }
+    },
+    "v6_steady_half_dims32_63": {
+      "position_r2": {
+        "x": 0.9908296674640532,
+        "y": 0.9792246460903354
+      },
+      "velocity_r2": {
+        "vx": 0.7040343401816466,
+        "vy": 0.6403423395087183
+      }
+    },
+    "v6_full_64": {
+      "position_r2": {
+        "x": 0.9970960467054417,
+        "y": 0.995454877965887
+      },
+      "velocity_r2": {
+        "vx": 0.811747367033013,
+        "vy": 0.7318124112528319
+      }
+    },
+    "v2_control_first32": {
+      "position_r2": {
+        "x": 0.9523524504796237,
+        "y": 0.9853282685519134
+      },
+      "velocity_r2": {
+        "vx": 0.31219565889615086,
+        "vy": 0.6885536464256881
+      }
+    },
+    "v2_control_last32": {
+      "position_r2": {
+        "x": 0.9550765047716779,
+        "y": 0.9790289695389631
+      },
+      "velocity_r2": {
+        "vx": 0.3216426736095056,
+        "vy": 0.6816226138497641
+      }
+    },
+    "v2_control_full_64": {
+      "position_r2": {
+        "x": 0.9837097256001404,
+        "y": 0.9920303480941772
+      },
+      "velocity_r2": {
+        "vx": 0.5808741485476607,
+        "vy": 0.7425457490842405
+      }
+    }
+  },
+  "endpoints": {
+    "v2": {
+      "source": "results/v2_results.json + v3_results.json",
+      "onestep": [
+        {
+          "model": "trained_jepa",
+          "auc": 0.98577880859375,
+          "threshold_from_validation": 0.0452315341681242,
+          "val_accuracy_at_threshold": 1.0,
+          "test_accuracy": 0.94921875,
+          "mean_surprise_possible": 0.02111552655696869,
+          "mean_surprise_impossible": 0.42211174964904785,
+          "overall_impossible_detection_rate": 0.921875,
+          "false_alarm_rate_on_possible": 0.0234375,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 0.21751713752746582,
+              "detection_rate": 0.78125
+            },
+            "vanish": {
+              "mean_surprise": 0.7057186961174011,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_surprise": 0.6371782422065735,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_surprise": 0.1280328929424286,
+              "detection_rate": 0.90625
+            }
+          }
+        },
+        {
+          "model": "trained_jepa_max",
+          "auc": 0.99725341796875,
+          "threshold_from_validation": 0.2728285640478134,
+          "val_accuracy_at_threshold": 1.0,
+          "test_accuracy": 0.95703125,
+          "mean_surprise_possible": 0.047454435378313065,
+          "mean_surprise_impossible": 2.1959304809570312,
+          "overall_impossible_detection_rate": 0.9140625,
+          "false_alarm_rate_on_possible": 0.0,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 1.768506407737732,
+              "detection_rate": 0.78125
+            },
+            "vanish": {
+              "mean_surprise": 2.987847328186035,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_surprise": 2.8564021587371826,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_surprise": 1.1709665060043335,
+              "detection_rate": 0.875
+            }
+          }
+        },
+        {
+          "model": "untrained_jepa",
+          "auc": 0.515289306640625,
+          "threshold_from_validation": 0.9843021035194397,
+          "val_accuracy_at_threshold": 0.578125,
+          "test_accuracy": 0.51171875,
+          "mean_surprise_possible": 0.9843296408653259,
+          "mean_surprise_impossible": 0.9843313694000244,
+          "overall_impossible_detection_rate": 0.6875,
+          "false_alarm_rate_on_possible": 0.6640625,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 0.9843325018882751,
+              "detection_rate": 0.71875
+            },
+            "vanish": {
+              "mean_surprise": 0.9843490123748779,
+              "detection_rate": 0.8125
+            },
+            "pass_through": {
+              "mean_surprise": 0.984308660030365,
+              "detection_rate": 0.5625
+            },
+            "reversal": {
+              "mean_surprise": 0.98433518409729,
+              "detection_rate": 0.65625
+            }
+          }
+        },
+        {
+          "model": "pixel_baseline",
+          "auc": 0.4569091796875,
+          "threshold_from_validation": 0.02241634391248226,
+          "val_accuracy_at_threshold": 0.5234375,
+          "test_accuracy": 0.52734375,
+          "mean_surprise_possible": 0.016481908038258553,
+          "mean_surprise_impossible": 0.015971779823303223,
+          "overall_impossible_detection_rate": 0.078125,
+          "false_alarm_rate_on_possible": 0.0234375,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 0.017035916447639465,
+              "detection_rate": 0.03125
+            },
+            "vanish": {
+              "mean_surprise": 0.013535777106881142,
+              "detection_rate": 0.0
+            },
+            "pass_through": {
+              "mean_surprise": 0.018241088837385178,
+              "detection_rate": 0.25
+            },
+            "reversal": {
+              "mean_surprise": 0.015074341557919979,
+              "detection_rate": 0.03125
+            }
+          }
+        }
+      ],
+      "rollout": [
+        {
+          "horizon": 1,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.020767075940966606,
+            "rollout_mean_error_impossible": 0.18696574866771698,
+            "teacher_forced_mean_error_possible": 0.020767075940966606,
+            "teacher_forced_mean_error_impossible": 0.18696574866771698,
+            "untrained_rollout_mean_error_possible": 0.9843369722366333
+          },
+          "detection_fixed_targets": {
+            "auc": 0.819580078125,
+            "threshold_from_validation": 0.02683697920292616,
+            "val_accuracy_at_threshold": 0.7734375,
+            "test_accuracy": 0.7578125,
+            "mean_error_possible": 0.020428171381354332,
+            "mean_error_impossible": 0.5332901477813721,
+            "overall_impossible_detection_rate": 0.703125,
+            "false_alarm_rate_on_possible": 0.1875,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.07388323545455933,
+                "detection_rate": 0.5
+              },
+              "vanish": {
+                "mean_error": 0.7799416780471802,
+                "detection_rate": 0.71875
+              },
+              "pass_through": {
+                "mean_error": 1.2147217988967896,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 0.06461413204669952,
+                "detection_rate": 0.59375
+              }
+            },
+            "untrained_rollout": {
+              "auc": 0.565887451171875,
+              "threshold_from_validation": 0.9842451512813568,
+              "val_accuracy_at_threshold": 0.578125,
+              "test_accuracy": 0.5078125,
+              "mean_error_possible": 0.9843169450759888,
+              "mean_error_impossible": 0.9843354225158691,
+              "overall_impossible_detection_rate": 0.8359375,
+              "false_alarm_rate_on_possible": 0.8203125,
+              "per_type": {
+                "teleport": {
+                  "mean_error": 0.9843434691429138,
+                  "detection_rate": 0.875
+                },
+                "vanish": {
+                  "mean_error": 0.9843444228172302,
+                  "detection_rate": 0.84375
+                },
+                "pass_through": {
+                  "mean_error": 0.9843003153800964,
+                  "detection_rate": 0.75
+                },
+                "reversal": {
+                  "mean_error": 0.9843536615371704,
+                  "detection_rate": 0.875
+                }
+              }
+            }
+          },
+          "detection_shared_starts_secondary": {
+            "auc": 0.693359375,
+            "threshold_from_validation": 0.020033462904393673,
+            "val_accuracy_at_threshold": 0.7578125,
+            "test_accuracy": 0.63671875,
+            "mean_error_possible": 0.020767075940966606,
+            "mean_error_impossible": 0.18696574866771698,
+            "overall_impossible_detection_rate": 0.609375,
+            "false_alarm_rate_on_possible": 0.3359375,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.2461318075656891,
+                "detection_rate": 0.59375
+              },
+              "vanish": {
+                "mean_error": 0.3106735944747925,
+                "detection_rate": 0.71875
+              },
+              "pass_through": {
+                "mean_error": 0.08770257234573364,
+                "detection_rate": 0.5
+              },
+              "reversal": {
+                "mean_error": 0.10335500538349152,
+                "detection_rate": 0.625
+              }
+            }
+          }
+        },
+        {
+          "horizon": 2,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.062170930206775665,
+            "rollout_mean_error_impossible": 0.4555858373641968,
+            "teacher_forced_mean_error_possible": 0.019881216809153557,
+            "teacher_forced_mean_error_impossible": 0.3064238131046295,
+            "untrained_rollout_mean_error_possible": 0.9862285256385803
+          },
+          "detection_fixed_targets": {
+            "auc": 0.8900146484375,
+            "threshold_from_validation": 0.12689810246229172,
+            "val_accuracy_at_threshold": 0.859375,
+            "test_accuracy": 0.83984375,
+            "mean_error_possible": 0.06303471326828003,
+            "mean_error_impossible": 1.4050037860870361,
+            "overall_impossible_detection_rate": 0.75,
+            "false_alarm_rate_on_possible": 0.0703125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.34217360615730286,
+                "detection_rate": 0.40625
+              },
+              "vanish": {
+                "mean_error": 2.128265619277954,
+                "detection_rate": 0.875
+              },
+              "pass_through": {
+                "mean_error": 2.7984516620635986,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 0.3511245846748352,
+                "detection_rate": 0.71875
+              }
+            },
+            "untrained_rollout": {
+              "auc": 0.49957275390625,
+              "threshold_from_validation": 0.9861563444137573,
+              "val_accuracy_at_threshold": 0.6015625,
+              "test_accuracy": 0.50390625,
+              "mean_error_possible": 0.9862171411514282,
+              "mean_error_impossible": 0.9862195253372192,
+              "overall_impossible_detection_rate": 0.7578125,
+              "false_alarm_rate_on_possible": 0.75,
+              "per_type": {
+                "teleport": {
+                  "mean_error": 0.9862093925476074,
+                  "detection_rate": 0.71875
+                },
+                "vanish": {
+                  "mean_error": 0.9862381219863892,
+                  "detection_rate": 0.78125
+                },
+                "pass_through": {
+                  "mean_error": 0.9862073659896851,
+                  "detection_rate": 0.8125
+                },
+                "reversal": {
+                  "mean_error": 0.986223042011261,
+                  "detection_rate": 0.71875
+                }
+              }
+            }
+          },
+          "detection_shared_starts_secondary": {
+            "auc": 0.79180908203125,
+            "threshold_from_validation": 0.07800014317035675,
+            "val_accuracy_at_threshold": 0.8203125,
+            "test_accuracy": 0.72265625,
+            "mean_error_possible": 0.062170930206775665,
+            "mean_error_impossible": 0.4555858373641968,
+            "overall_impossible_detection_rate": 0.6796875,
+            "false_alarm_rate_on_possible": 0.234375,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.5344185829162598,
+                "detection_rate": 0.75
+              },
+              "vanish": {
+                "mean_error": 0.7026628255844116,
+                "detection_rate": 0.84375
+              },
+              "pass_through": {
+                "mean_error": 0.24760060012340546,
+                "detection_rate": 0.46875
+              },
+              "reversal": {
+                "mean_error": 0.33766135573387146,
+                "detection_rate": 0.65625
+              }
+            }
+          }
+        },
+        {
+          "horizon": 4,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.25889062881469727,
+            "rollout_mean_error_impossible": 1.087781310081482,
+            "teacher_forced_mean_error_possible": 0.019916456192731857,
+            "teacher_forced_mean_error_impossible": 0.5675565004348755,
+            "untrained_rollout_mean_error_possible": 0.9916762709617615
+          },
+          "detection_fixed_targets": {
+            "auc": 0.947509765625,
+            "threshold_from_validation": 0.5784478187561035,
+            "val_accuracy_at_threshold": 0.9296875,
+            "test_accuracy": 0.88671875,
+            "mean_error_possible": 0.2448645383119583,
+            "mean_error_impossible": 2.489689826965332,
+            "overall_impossible_detection_rate": 0.859375,
+            "false_alarm_rate_on_possible": 0.0859375,
+            "per_type": {
+              "teleport": {
+                "mean_error": 1.2261393070220947,
+                "detection_rate": 0.5625
+              },
+              "vanish": {
+                "mean_error": 4.56678581237793,
+                "detection_rate": 1.0
+              },
+              "pass_through": {
+                "mean_error": 2.5059895515441895,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 1.6598435640335083,
+                "detection_rate": 0.875
+              }
+            },
+            "untrained_rollout": {
+              "auc": 0.415069580078125,
+              "threshold_from_validation": 0.9916386306285858,
+              "val_accuracy_at_threshold": 0.5546875,
+              "test_accuracy": 0.44921875,
+              "mean_error_possible": 0.9916834831237793,
+              "mean_error_impossible": 0.9916643500328064,
+              "overall_impossible_detection_rate": 0.65625,
+              "false_alarm_rate_on_possible": 0.7578125,
+              "per_type": {
+                "teleport": {
+                  "mean_error": 0.9916824102401733,
+                  "detection_rate": 0.75
+                },
+                "vanish": {
+                  "mean_error": 0.9916881322860718,
+                  "detection_rate": 0.78125
+                },
+                "pass_through": {
+                  "mean_error": 0.9916366338729858,
+                  "detection_rate": 0.46875
+                },
+                "reversal": {
+                  "mean_error": 0.9916503429412842,
+                  "detection_rate": 0.625
+                }
+              }
+            }
+          },
+          "detection_shared_starts_secondary": {
+            "auc": 0.90484619140625,
+            "threshold_from_validation": 0.47608499228954315,
+            "val_accuracy_at_threshold": 0.9296875,
+            "test_accuracy": 0.8515625,
+            "mean_error_possible": 0.25889062881469727,
+            "mean_error_impossible": 1.087781310081482,
+            "overall_impossible_detection_rate": 0.78125,
+            "false_alarm_rate_on_possible": 0.078125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 1.0210261344909668,
+                "detection_rate": 0.625
+              },
+              "vanish": {
+                "mean_error": 1.394768238067627,
+                "detection_rate": 1.0
+              },
+              "pass_through": {
+                "mean_error": 0.8275452852249146,
+                "detection_rate": 0.75
+              },
+              "reversal": {
+                "mean_error": 1.107785701751709,
+                "detection_rate": 0.75
+              }
+            }
+          }
+        },
+        {
+          "horizon": 8,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.9221965074539185,
+            "rollout_mean_error_impossible": 1.7235016822814941,
+            "teacher_forced_mean_error_possible": 0.02146397903561592,
+            "teacher_forced_mean_error_impossible": 0.6572576761245728,
+            "untrained_rollout_mean_error_possible": 0.9918866157531738
+          },
+          "detection_fixed_targets": {
+            "auc": 0.7301025390625,
+            "threshold_from_validation": 0.624079167842865,
+            "val_accuracy_at_threshold": 0.78125,
+            "test_accuracy": 0.62109375,
+            "mean_error_possible": 0.9152431488037109,
+            "mean_error_impossible": 1.74820876121521,
+            "overall_impossible_detection_rate": 0.796875,
+            "false_alarm_rate_on_possible": 0.5546875,
+            "per_type": {
+              "teleport": {
+                "mean_error": 1.390622615814209,
+                "detection_rate": 0.65625
+              },
+              "vanish": {
+                "mean_error": 1.0788583755493164,
+                "detection_rate": 0.59375
+              },
+              "pass_through": {
+                "mean_error": 2.1200602054595947,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 2.4032936096191406,
+                "detection_rate": 0.9375
+              }
+            },
+            "untrained_rollout": {
+              "auc": 0.4130859375,
+              "threshold_from_validation": 0.9918135106563568,
+              "val_accuracy_at_threshold": 0.5546875,
+              "test_accuracy": 0.45703125,
+              "mean_error_possible": 0.9918831586837769,
+              "mean_error_impossible": 0.9918632507324219,
+              "overall_impossible_detection_rate": 0.7734375,
+              "false_alarm_rate_on_possible": 0.859375,
+              "per_type": {
+                "teleport": {
+                  "mean_error": 0.9918818473815918,
+                  "detection_rate": 0.8125
+                },
+                "vanish": {
+                  "mean_error": 0.9918875694274902,
+                  "detection_rate": 0.875
+                },
+                "pass_through": {
+                  "mean_error": 0.9918351173400879,
+                  "detection_rate": 0.71875
+                },
+                "reversal": {
+                  "mean_error": 0.9918484091758728,
+                  "detection_rate": 0.6875
+                }
+              }
+            }
+          },
+          "detection_shared_starts_secondary": {
+            "auc": 0.78814697265625,
+            "threshold_from_validation": 0.9135757982730865,
+            "val_accuracy_at_threshold": 0.84375,
+            "test_accuracy": 0.72265625,
+            "mean_error_possible": 0.9221965074539185,
+            "mean_error_impossible": 1.7235016822814941,
+            "overall_impossible_detection_rate": 0.828125,
+            "false_alarm_rate_on_possible": 0.3828125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 1.351852536201477,
+                "detection_rate": 0.59375
+              },
+              "vanish": {
+                "mean_error": 1.3788540363311768,
+                "detection_rate": 0.875
+              },
+              "pass_through": {
+                "mean_error": 1.9495809078216553,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 2.213718891143799,
+                "detection_rate": 0.84375
+              }
+            }
+          }
+        }
+      ],
+      "train_wall_seconds": 61.181564807891846
+    },
+    "armC": {
+      "source": "results/v5_sweep_results.json (arm C)",
+      "dose": {
+        "rollout_steps_K": 4,
+        "rollout_weight": 0.3
+      },
+      "onestep": [
+        {
+          "model": "trained_jepa",
+          "auc": 0.987060546875,
+          "threshold_from_validation": 0.0494893342256546,
+          "val_accuracy_at_threshold": 0.9921875,
+          "test_accuracy": 0.94921875,
+          "mean_surprise_possible": 0.024178750813007355,
+          "mean_surprise_impossible": 0.34975308179855347,
+          "overall_impossible_detection_rate": 0.9140625,
+          "false_alarm_rate_on_possible": 0.015625,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 0.19490692019462585,
+              "detection_rate": 0.8125
+            },
+            "vanish": {
+              "mean_surprise": 0.5349030494689941,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_surprise": 0.5617532730102539,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_surprise": 0.1074492335319519,
+              "detection_rate": 0.84375
+            }
+          }
+        },
+        {
+          "model": "trained_jepa_max",
+          "auc": 0.9942626953125,
+          "threshold_from_validation": 0.22949278354644775,
+          "val_accuracy_at_threshold": 1.0,
+          "test_accuracy": 0.96875,
+          "mean_surprise_possible": 0.05311274155974388,
+          "mean_surprise_impossible": 1.9341329336166382,
+          "overall_impossible_detection_rate": 0.9375,
+          "false_alarm_rate_on_possible": 0.0,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 1.5823551416397095,
+              "detection_rate": 0.8125
+            },
+            "vanish": {
+              "mean_surprise": 2.3551883697509766,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_surprise": 2.885664701461792,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_surprise": 0.9133239388465881,
+              "detection_rate": 0.9375
+            }
+          }
+        }
+      ],
+      "rollout": [
+        {
+          "horizon": 1,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.02539093978703022,
+            "rollout_mean_error_impossible": 0.173121839761734,
+            "teacher_forced_mean_error_possible": 0.02539093978703022,
+            "teacher_forced_mean_error_impossible": 0.173121839761734
+          },
+          "detection_fixed_targets": {
+            "auc": 0.8050537109375,
+            "threshold_from_validation": 0.03407897427678108,
+            "val_accuracy_at_threshold": 0.75,
+            "test_accuracy": 0.76953125,
+            "mean_error_possible": 0.022041194140911102,
+            "mean_error_impossible": 0.4190375506877899,
+            "overall_impossible_detection_rate": 0.6171875,
+            "false_alarm_rate_on_possible": 0.078125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.05773477628827095,
+                "detection_rate": 0.3125
+              },
+              "vanish": {
+                "mean_error": 0.501488447189331,
+                "detection_rate": 0.625
+              },
+              "pass_through": {
+                "mean_error": 1.0626802444458008,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 0.05424682796001434,
+                "detection_rate": 0.53125
+              }
+            }
+          }
+        },
+        {
+          "horizon": 2,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.06297454237937927,
+            "rollout_mean_error_impossible": 0.3953384757041931,
+            "teacher_forced_mean_error_possible": 0.02332955226302147,
+            "teacher_forced_mean_error_impossible": 0.2675793468952179
+          },
+          "detection_fixed_targets": {
+            "auc": 0.8857421875,
+            "threshold_from_validation": 0.11716262996196747,
+            "val_accuracy_at_threshold": 0.8359375,
+            "test_accuracy": 0.8359375,
+            "mean_error_possible": 0.06350560486316681,
+            "mean_error_impossible": 1.0341328382492065,
+            "overall_impossible_detection_rate": 0.7578125,
+            "false_alarm_rate_on_possible": 0.0859375,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.26285484433174133,
+                "detection_rate": 0.375
+              },
+              "vanish": {
+                "mean_error": 1.2168445587158203,
+                "detection_rate": 0.875
+              },
+              "pass_through": {
+                "mean_error": 2.357335090637207,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 0.2994968593120575,
+                "detection_rate": 0.78125
+              }
+            }
+          }
+        },
+        {
+          "horizon": 4,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.17870363593101501,
+            "rollout_mean_error_impossible": 0.9109359383583069,
+            "teacher_forced_mean_error_possible": 0.021788883954286575,
+            "teacher_forced_mean_error_impossible": 0.4742079973220825
+          },
+          "detection_fixed_targets": {
+            "auc": 0.9500732421875,
+            "threshold_from_validation": 0.48675791919231415,
+            "val_accuracy_at_threshold": 0.9453125,
+            "test_accuracy": 0.8984375,
+            "mean_error_possible": 0.19356340169906616,
+            "mean_error_impossible": 1.6983999013900757,
+            "overall_impossible_detection_rate": 0.8359375,
+            "false_alarm_rate_on_possible": 0.0390625,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.9176821112632751,
+                "detection_rate": 0.5
+              },
+              "vanish": {
+                "mean_error": 2.0667099952697754,
+                "detection_rate": 0.96875
+              },
+              "pass_through": {
+                "mean_error": 2.3695764541625977,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 1.4396309852600098,
+                "detection_rate": 0.875
+              }
+            }
+          }
+        },
+        {
+          "horizon": 8,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.5436323881149292,
+            "rollout_mean_error_impossible": 1.5035674571990967,
+            "teacher_forced_mean_error_possible": 0.02296655997633934,
+            "teacher_forced_mean_error_impossible": 0.5263843536376953
+          },
+          "detection_fixed_targets": {
+            "auc": 0.7967529296875,
+            "threshold_from_validation": 0.8649717271327972,
+            "val_accuracy_at_threshold": 0.8359375,
+            "test_accuracy": 0.73046875,
+            "mean_error_possible": 0.5536849498748779,
+            "mean_error_impossible": 1.5393648147583008,
+            "overall_impossible_detection_rate": 0.671875,
+            "false_alarm_rate_on_possible": 0.2109375,
+            "per_type": {
+              "teleport": {
+                "mean_error": 1.2914230823516846,
+                "detection_rate": 0.625
+              },
+              "vanish": {
+                "mean_error": 0.6585659980773926,
+                "detection_rate": 0.3125
+              },
+              "pass_through": {
+                "mean_error": 2.1835825443267822,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 2.0238876342773438,
+                "detection_rate": 0.75
+              }
+            }
+          }
+        }
+      ],
+      "velocity_probe_r2": {
+        "vx": 0.6925684402651455,
+        "vy": 0.7282858928524683
+      },
+      "train_wall_seconds": 69.46989369392395
+    },
+    "v4": {
+      "source": "results/v4_results.json",
+      "onestep": [
+        {
+          "model": "trained_jepa",
+          "auc": 0.9656982421875,
+          "threshold_from_validation": 0.13013696670532227,
+          "val_accuracy_at_threshold": 0.953125,
+          "test_accuracy": 0.8984375,
+          "mean_surprise_possible": 0.07716913521289825,
+          "mean_surprise_impossible": 0.3819825053215027,
+          "overall_impossible_detection_rate": 0.84375,
+          "false_alarm_rate_on_possible": 0.046875,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 0.23774313926696777,
+              "detection_rate": 0.75
+            },
+            "vanish": {
+              "mean_surprise": 0.556707501411438,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_surprise": 0.5713768601417542,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_surprise": 0.1621025800704956,
+              "detection_rate": 0.625
+            }
+          }
+        },
+        {
+          "model": "trained_jepa_max",
+          "auc": 0.985595703125,
+          "threshold_from_validation": 0.4436936676502228,
+          "val_accuracy_at_threshold": 0.9921875,
+          "test_accuracy": 0.94921875,
+          "mean_surprise_possible": 0.16955126821994781,
+          "mean_surprise_impossible": 1.7751564979553223,
+          "overall_impossible_detection_rate": 0.921875,
+          "false_alarm_rate_on_possible": 0.0234375,
+          "per_type": {
+            "teleport": {
+              "mean_surprise": 1.575124740600586,
+              "detection_rate": 0.84375
+            },
+            "vanish": {
+              "mean_surprise": 2.3773996829986572,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_surprise": 2.2920660972595215,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_surprise": 0.8560348153114319,
+              "detection_rate": 0.84375
+            }
+          }
+        }
+      ],
+      "rollout": [
+        {
+          "horizon": 1,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.07454308122396469,
+            "rollout_mean_error_impossible": 0.20767433941364288,
+            "teacher_forced_mean_error_possible": 0.07454308122396469,
+            "teacher_forced_mean_error_impossible": 0.20767433941364288
+          },
+          "detection_fixed_targets": {
+            "auc": 0.7943115234375,
+            "threshold_from_validation": 0.14419090002775192,
+            "val_accuracy_at_threshold": 0.71875,
+            "test_accuracy": 0.734375,
+            "mean_error_possible": 0.07940420508384705,
+            "mean_error_impossible": 0.46872037649154663,
+            "overall_impossible_detection_rate": 0.5390625,
+            "false_alarm_rate_on_possible": 0.0703125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.12996897101402283,
+                "detection_rate": 0.21875
+              },
+              "vanish": {
+                "mean_error": 0.5401890873908997,
+                "detection_rate": 0.625
+              },
+              "pass_through": {
+                "mean_error": 1.0786032676696777,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 0.12612032890319824,
+                "detection_rate": 0.3125
+              }
+            }
+          }
+        },
+        {
+          "horizon": 2,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.1557730734348297,
+            "rollout_mean_error_impossible": 0.44052430987358093,
+            "teacher_forced_mean_error_possible": 0.07104474306106567,
+            "teacher_forced_mean_error_impossible": 0.2912198305130005
+          },
+          "detection_fixed_targets": {
+            "auc": 0.8575439453125,
+            "threshold_from_validation": 0.24924520403146744,
+            "val_accuracy_at_threshold": 0.7734375,
+            "test_accuracy": 0.7734375,
+            "mean_error_possible": 0.17908132076263428,
+            "mean_error_impossible": 1.0631403923034668,
+            "overall_impossible_detection_rate": 0.75,
+            "false_alarm_rate_on_possible": 0.203125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.36859995126724243,
+                "detection_rate": 0.46875
+              },
+              "vanish": {
+                "mean_error": 1.358525276184082,
+                "detection_rate": 0.84375
+              },
+              "pass_through": {
+                "mean_error": 2.044168472290039,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 0.48126810789108276,
+                "detection_rate": 0.6875
+              }
+            }
+          }
+        },
+        {
+          "horizon": 4,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.2923163175582886,
+            "rollout_mean_error_impossible": 0.888195276260376,
+            "teacher_forced_mean_error_possible": 0.06859620660543442,
+            "teacher_forced_mean_error_impossible": 0.48300066590309143
+          },
+          "detection_fixed_targets": {
+            "auc": 0.92156982421875,
+            "threshold_from_validation": 0.6364322304725647,
+            "val_accuracy_at_threshold": 0.8671875,
+            "test_accuracy": 0.8671875,
+            "mean_error_possible": 0.3252204656600952,
+            "mean_error_impossible": 1.4462652206420898,
+            "overall_impossible_detection_rate": 0.7890625,
+            "false_alarm_rate_on_possible": 0.0546875,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.8222914934158325,
+                "detection_rate": 0.5
+              },
+              "vanish": {
+                "mean_error": 1.5432883501052856,
+                "detection_rate": 0.78125
+              },
+              "pass_through": {
+                "mean_error": 1.947031855583191,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 1.4724493026733398,
+                "detection_rate": 0.875
+              }
+            }
+          }
+        },
+        {
+          "horizon": 8,
+          "drift_shared_starts": {
+            "rollout_mean_error_possible": 0.5091628432273865,
+            "rollout_mean_error_impossible": 1.320304036140442,
+            "teacher_forced_mean_error_possible": 0.07979518175125122,
+            "teacher_forced_mean_error_impossible": 0.5562906861305237
+          },
+          "detection_fixed_targets": {
+            "auc": 0.8233642578125,
+            "threshold_from_validation": 0.6388925313949585,
+            "val_accuracy_at_threshold": 0.796875,
+            "test_accuracy": 0.75,
+            "mean_error_possible": 0.49251267313957214,
+            "mean_error_impossible": 1.3563146591186523,
+            "overall_impossible_detection_rate": 0.7578125,
+            "false_alarm_rate_on_possible": 0.2578125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 1.0970637798309326,
+                "detection_rate": 0.6875
+              },
+              "vanish": {
+                "mean_error": 0.6624000072479248,
+                "detection_rate": 0.4375
+              },
+              "pass_through": {
+                "mean_error": 1.9704052209854126,
+                "detection_rate": 1.0
+              },
+              "reversal": {
+                "mean_error": 1.6953893899917603,
+                "detection_rate": 0.90625
+              }
+            }
+          }
+        }
+      ],
+      "train_wall_seconds": 125.04391384124756
+    },
+    "untrained_rollout_from_v3": [
+      {
+        "horizon": 1,
+        "drift_shared_starts": {
+          "rollout_mean_error_possible": 0.020767075940966606,
+          "rollout_mean_error_impossible": 0.18696574866771698,
+          "teacher_forced_mean_error_possible": 0.020767075940966606,
+          "teacher_forced_mean_error_impossible": 0.18696574866771698,
+          "untrained_rollout_mean_error_possible": 0.9843369722366333
+        },
+        "detection_fixed_targets": {
+          "auc": 0.819580078125,
+          "threshold_from_validation": 0.02683697920292616,
+          "val_accuracy_at_threshold": 0.7734375,
+          "test_accuracy": 0.7578125,
+          "mean_error_possible": 0.020428171381354332,
+          "mean_error_impossible": 0.5332901477813721,
+          "overall_impossible_detection_rate": 0.703125,
+          "false_alarm_rate_on_possible": 0.1875,
+          "per_type": {
+            "teleport": {
+              "mean_error": 0.07388323545455933,
+              "detection_rate": 0.5
+            },
+            "vanish": {
+              "mean_error": 0.7799416780471802,
+              "detection_rate": 0.71875
+            },
+            "pass_through": {
+              "mean_error": 1.2147217988967896,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_error": 0.06461413204669952,
+              "detection_rate": 0.59375
+            }
+          },
+          "untrained_rollout": {
+            "auc": 0.565887451171875,
+            "threshold_from_validation": 0.9842451512813568,
+            "val_accuracy_at_threshold": 0.578125,
+            "test_accuracy": 0.5078125,
+            "mean_error_possible": 0.9843169450759888,
+            "mean_error_impossible": 0.9843354225158691,
+            "overall_impossible_detection_rate": 0.8359375,
+            "false_alarm_rate_on_possible": 0.8203125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.9843434691429138,
+                "detection_rate": 0.875
+              },
+              "vanish": {
+                "mean_error": 0.9843444228172302,
+                "detection_rate": 0.84375
+              },
+              "pass_through": {
+                "mean_error": 0.9843003153800964,
+                "detection_rate": 0.75
+              },
+              "reversal": {
+                "mean_error": 0.9843536615371704,
+                "detection_rate": 0.875
+              }
+            }
+          }
+        },
+        "detection_shared_starts_secondary": {
+          "auc": 0.693359375,
+          "threshold_from_validation": 0.020033462904393673,
+          "val_accuracy_at_threshold": 0.7578125,
+          "test_accuracy": 0.63671875,
+          "mean_error_possible": 0.020767075940966606,
+          "mean_error_impossible": 0.18696574866771698,
+          "overall_impossible_detection_rate": 0.609375,
+          "false_alarm_rate_on_possible": 0.3359375,
+          "per_type": {
+            "teleport": {
+              "mean_error": 0.2461318075656891,
+              "detection_rate": 0.59375
+            },
+            "vanish": {
+              "mean_error": 0.3106735944747925,
+              "detection_rate": 0.71875
+            },
+            "pass_through": {
+              "mean_error": 0.08770257234573364,
+              "detection_rate": 0.5
+            },
+            "reversal": {
+              "mean_error": 0.10335500538349152,
+              "detection_rate": 0.625
+            }
+          }
+        }
+      },
+      {
+        "horizon": 2,
+        "drift_shared_starts": {
+          "rollout_mean_error_possible": 0.062170930206775665,
+          "rollout_mean_error_impossible": 0.4555858373641968,
+          "teacher_forced_mean_error_possible": 0.019881216809153557,
+          "teacher_forced_mean_error_impossible": 0.3064238131046295,
+          "untrained_rollout_mean_error_possible": 0.9862285256385803
+        },
+        "detection_fixed_targets": {
+          "auc": 0.8900146484375,
+          "threshold_from_validation": 0.12689810246229172,
+          "val_accuracy_at_threshold": 0.859375,
+          "test_accuracy": 0.83984375,
+          "mean_error_possible": 0.06303471326828003,
+          "mean_error_impossible": 1.4050037860870361,
+          "overall_impossible_detection_rate": 0.75,
+          "false_alarm_rate_on_possible": 0.0703125,
+          "per_type": {
+            "teleport": {
+              "mean_error": 0.34217360615730286,
+              "detection_rate": 0.40625
+            },
+            "vanish": {
+              "mean_error": 2.128265619277954,
+              "detection_rate": 0.875
+            },
+            "pass_through": {
+              "mean_error": 2.7984516620635986,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_error": 0.3511245846748352,
+              "detection_rate": 0.71875
+            }
+          },
+          "untrained_rollout": {
+            "auc": 0.49957275390625,
+            "threshold_from_validation": 0.9861563444137573,
+            "val_accuracy_at_threshold": 0.6015625,
+            "test_accuracy": 0.50390625,
+            "mean_error_possible": 0.9862171411514282,
+            "mean_error_impossible": 0.9862195253372192,
+            "overall_impossible_detection_rate": 0.7578125,
+            "false_alarm_rate_on_possible": 0.75,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.9862093925476074,
+                "detection_rate": 0.71875
+              },
+              "vanish": {
+                "mean_error": 0.9862381219863892,
+                "detection_rate": 0.78125
+              },
+              "pass_through": {
+                "mean_error": 0.9862073659896851,
+                "detection_rate": 0.8125
+              },
+              "reversal": {
+                "mean_error": 0.986223042011261,
+                "detection_rate": 0.71875
+              }
+            }
+          }
+        },
+        "detection_shared_starts_secondary": {
+          "auc": 0.79180908203125,
+          "threshold_from_validation": 0.07800014317035675,
+          "val_accuracy_at_threshold": 0.8203125,
+          "test_accuracy": 0.72265625,
+          "mean_error_possible": 0.062170930206775665,
+          "mean_error_impossible": 0.4555858373641968,
+          "overall_impossible_detection_rate": 0.6796875,
+          "false_alarm_rate_on_possible": 0.234375,
+          "per_type": {
+            "teleport": {
+              "mean_error": 0.5344185829162598,
+              "detection_rate": 0.75
+            },
+            "vanish": {
+              "mean_error": 0.7026628255844116,
+              "detection_rate": 0.84375
+            },
+            "pass_through": {
+              "mean_error": 0.24760060012340546,
+              "detection_rate": 0.46875
+            },
+            "reversal": {
+              "mean_error": 0.33766135573387146,
+              "detection_rate": 0.65625
+            }
+          }
+        }
+      },
+      {
+        "horizon": 4,
+        "drift_shared_starts": {
+          "rollout_mean_error_possible": 0.25889062881469727,
+          "rollout_mean_error_impossible": 1.087781310081482,
+          "teacher_forced_mean_error_possible": 0.019916456192731857,
+          "teacher_forced_mean_error_impossible": 0.5675565004348755,
+          "untrained_rollout_mean_error_possible": 0.9916762709617615
+        },
+        "detection_fixed_targets": {
+          "auc": 0.947509765625,
+          "threshold_from_validation": 0.5784478187561035,
+          "val_accuracy_at_threshold": 0.9296875,
+          "test_accuracy": 0.88671875,
+          "mean_error_possible": 0.2448645383119583,
+          "mean_error_impossible": 2.489689826965332,
+          "overall_impossible_detection_rate": 0.859375,
+          "false_alarm_rate_on_possible": 0.0859375,
+          "per_type": {
+            "teleport": {
+              "mean_error": 1.2261393070220947,
+              "detection_rate": 0.5625
+            },
+            "vanish": {
+              "mean_error": 4.56678581237793,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_error": 2.5059895515441895,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_error": 1.6598435640335083,
+              "detection_rate": 0.875
+            }
+          },
+          "untrained_rollout": {
+            "auc": 0.415069580078125,
+            "threshold_from_validation": 0.9916386306285858,
+            "val_accuracy_at_threshold": 0.5546875,
+            "test_accuracy": 0.44921875,
+            "mean_error_possible": 0.9916834831237793,
+            "mean_error_impossible": 0.9916643500328064,
+            "overall_impossible_detection_rate": 0.65625,
+            "false_alarm_rate_on_possible": 0.7578125,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.9916824102401733,
+                "detection_rate": 0.75
+              },
+              "vanish": {
+                "mean_error": 0.9916881322860718,
+                "detection_rate": 0.78125
+              },
+              "pass_through": {
+                "mean_error": 0.9916366338729858,
+                "detection_rate": 0.46875
+              },
+              "reversal": {
+                "mean_error": 0.9916503429412842,
+                "detection_rate": 0.625
+              }
+            }
+          }
+        },
+        "detection_shared_starts_secondary": {
+          "auc": 0.90484619140625,
+          "threshold_from_validation": 0.47608499228954315,
+          "val_accuracy_at_threshold": 0.9296875,
+          "test_accuracy": 0.8515625,
+          "mean_error_possible": 0.25889062881469727,
+          "mean_error_impossible": 1.087781310081482,
+          "overall_impossible_detection_rate": 0.78125,
+          "false_alarm_rate_on_possible": 0.078125,
+          "per_type": {
+            "teleport": {
+              "mean_error": 1.0210261344909668,
+              "detection_rate": 0.625
+            },
+            "vanish": {
+              "mean_error": 1.394768238067627,
+              "detection_rate": 1.0
+            },
+            "pass_through": {
+              "mean_error": 0.8275452852249146,
+              "detection_rate": 0.75
+            },
+            "reversal": {
+              "mean_error": 1.107785701751709,
+              "detection_rate": 0.75
+            }
+          }
+        }
+      },
+      {
+        "horizon": 8,
+        "drift_shared_starts": {
+          "rollout_mean_error_possible": 0.9221965074539185,
+          "rollout_mean_error_impossible": 1.7235016822814941,
+          "teacher_forced_mean_error_possible": 0.02146397903561592,
+          "teacher_forced_mean_error_impossible": 0.6572576761245728,
+          "untrained_rollout_mean_error_possible": 0.9918866157531738
+        },
+        "detection_fixed_targets": {
+          "auc": 0.7301025390625,
+          "threshold_from_validation": 0.624079167842865,
+          "val_accuracy_at_threshold": 0.78125,
+          "test_accuracy": 0.62109375,
+          "mean_error_possible": 0.9152431488037109,
+          "mean_error_impossible": 1.74820876121521,
+          "overall_impossible_detection_rate": 0.796875,
+          "false_alarm_rate_on_possible": 0.5546875,
+          "per_type": {
+            "teleport": {
+              "mean_error": 1.390622615814209,
+              "detection_rate": 0.65625
+            },
+            "vanish": {
+              "mean_error": 1.0788583755493164,
+              "detection_rate": 0.59375
+            },
+            "pass_through": {
+              "mean_error": 2.1200602054595947,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_error": 2.4032936096191406,
+              "detection_rate": 0.9375
+            }
+          },
+          "untrained_rollout": {
+            "auc": 0.4130859375,
+            "threshold_from_validation": 0.9918135106563568,
+            "val_accuracy_at_threshold": 0.5546875,
+            "test_accuracy": 0.45703125,
+            "mean_error_possible": 0.9918831586837769,
+            "mean_error_impossible": 0.9918632507324219,
+            "overall_impossible_detection_rate": 0.7734375,
+            "false_alarm_rate_on_possible": 0.859375,
+            "per_type": {
+              "teleport": {
+                "mean_error": 0.9918818473815918,
+                "detection_rate": 0.8125
+              },
+              "vanish": {
+                "mean_error": 0.9918875694274902,
+                "detection_rate": 0.875
+              },
+              "pass_through": {
+                "mean_error": 0.9918351173400879,
+                "detection_rate": 0.71875
+              },
+              "reversal": {
+                "mean_error": 0.9918484091758728,
+                "detection_rate": 0.6875
+              }
+            }
+          }
+        },
+        "detection_shared_starts_secondary": {
+          "auc": 0.78814697265625,
+          "threshold_from_validation": 0.9135757982730865,
+          "val_accuracy_at_threshold": 0.84375,
+          "test_accuracy": 0.72265625,
+          "mean_error_possible": 0.9221965074539185,
+          "mean_error_impossible": 1.7235016822814941,
+          "overall_impossible_detection_rate": 0.828125,
+          "false_alarm_rate_on_possible": 0.3828125,
+          "per_type": {
+            "teleport": {
+              "mean_error": 1.351852536201477,
+              "detection_rate": 0.59375
+            },
+            "vanish": {
+              "mean_error": 1.3788540363311768,
+              "detection_rate": 0.875
+            },
+            "pass_through": {
+              "mean_error": 1.9495809078216553,
+              "detection_rate": 1.0
+            },
+            "reversal": {
+              "mean_error": 2.213718891143799,
+              "detection_rate": 0.84375
+            }
+          }
+        }
+      }
+    ]
+  },
+  "decision": {
+    "sharp_headline": {
+      "mean_auc": 0.98260498046875,
+      "reversal": 0.8125
+    },
+    "steady_headline": {
+      "drift_h1": 0.023148799315094948,
+      "drift_h8": 0.5318918824195862
+    },
+    "checks": {
+      "sharp_reversal_ok": false,
+      "sharp_mean_auc_ok": true,
+      "steady_drift_h8_ok": true,
+      "steady_growth_ok": false
+    },
+    "sharp_side_ok": false,
+    "steady_side_ok": false,
+    "steady_drift_growth": 22.9770829657134,
+    "verdict": "does not beat the trade-off: neither side holds"
+  }
+}

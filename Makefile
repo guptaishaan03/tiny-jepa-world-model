@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6
 
 install:
 	pip install -r requirements.txt
@@ -48,8 +48,21 @@ xray:
 sweep-v5:
 	python -m src.sweep_v5
 
+# v6: split-note -- 64-d embedding split into protected sharp/steady
+# 32-d halves with separate predictors; sharp half one-step only,
+# steady half one-step + arm-C rollout dose (K=4, weight 0.3).
+# Artifacts go to artifacts/v6/; evaluation writes
+# results/v6_results.json (sharp / steady / combined exams + probes).
+train-v6:
+	python -m src.train --split --context 2 --rollout-steps 4 --rollout-weight 0.3 --out-dir artifacts/v6
+
+evaluate-v6:
+	python -m src.evaluate_v6
+
 all: train evaluate
 
 all-v2: train-v2 evaluate-v2
 
 all-v4: train-v4 evaluate-v4
+
+all-v6: train-v6 evaluate-v6

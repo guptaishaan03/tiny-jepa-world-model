@@ -159,6 +159,16 @@ is a 32×32 ball in a box.
    one-step AUC 0.986 → 0.966 and mean-scorer reversal 0.91 → 0.62.
    A K/weight sweep to look for a better point on that trade-off is
    the open follow-up.**
+1d. ~~**Gentle-dose sweep, then split-note**: look for a better
+   point on the sharpness/steadiness trade-off with gentler rollout
+   doses, and — if the X-ray says the objectives are entangled over
+   shared dims — split the embedding into protected halves.~~
+   **Done — see §11 (X-ray: entangled, no junk dims, trimming
+   disproven), §12 (v5 sweep: no arm beats the trade-off under its
+   pre-registered rule; arm C a near-miss) and §13 (v6 split-note:
+   neither side of its pre-registered rule holds — sharp reversal
+   0.81 vs the 0.85 bar, steady growth ×23.0 vs the ×20 bar — two
+   near-misses, reported as such).**
 2. **Action-conditioned predictor**: give the predictor an action
    ("nudge left") and train it to predict the resulting embedding — the
    step from world model to *planning*, as in V-JEPA 2-AC.
@@ -963,3 +973,280 @@ protocols, pre-registration included); checkpoints and train logs
 under `artifacts/v5/<arm>/`; tests 49 passed (45 + 4 new for the
 pre-registered arm list and decision rule). v1–v4 results and
 checkpoints untouched.
+
+## 13. v6 — split-note: give each objective its own lines (Dec 28, 2026)
+
+### 13.1 Pre-registration (written before the v6 model was trained)
+
+§11's verdict and §12's result meet here. The X-ray found the
+trade-off's mechanism: position and velocity are written in a
+distributed code over all 64 lines of the note, the one-step and
+rollout objectives share those lines, and rollout training
+demonstrably rewired them (velocity-importance correlation 0.13
+between v2 and v4) at the cost of the crisp single-transition
+signal. §12 then showed no gentle dose of the shared-note objective
+officially beats the trade-off — arm C (K=4, weight 0.3) was a
+near-miss on the growth bar alone (×21.4 vs ×20). This section
+tests the structural fix §11.6 pointed to: **stop sharing the
+lines.** The design and the decision rule below were fixed in
+`src/evaluate_v6.py` (and here) before the first v6 training run;
+no element was added or adjusted afterwards.
+
+**Design (fixed in advance):**
+
+- **Split by construction.** The embedding stays 64-d, divided
+  into two protected halves: **sharp = dims 0–31, steady =
+  dims 32–63**. The split sizes (32/32) were chosen a priori —
+  equal capacity for the two skills, no tuning.
+- **Encoder.** One shared conv trunk (identical to v2's) feeding
+  two heads, one per half — the v2 head split in two, at exactly
+  the v2 head's parameter count. The variance hinge is applied
+  **per half**, so neither half may collapse.
+- **Predictors.** One per half; each sees only its own half's last
+  two embeddings (context=2 within the half, as v2 sees two full
+  embeddings).
+- **Sharp recipe.** The sharp half and its predictor are trained
+  with the **one-step loss only** (the v2 recipe). The structural
+  guarantee: the rollout loss is computed exclusively from
+  steady-half embeddings through the steady predictor, so it has
+  **no computational path** to the sharp head or the sharp
+  predictor — verified by an explicit gradient-isolation test
+  (rollout loss alone ⇒ exactly zero gradient in the sharp path;
+  the shared trunk is the one declared exception, as it serves
+  both halves). No rollout gradient ever touches the sharp path;
+  this is a property of the computation graph, not a training
+  promise.
+- **Steady recipe.** The steady half and its predictor are trained
+  with one-step loss **plus the arm-C rollout dose (K=4,
+  weight 0.3)**, with gradient clipping to norm 1.0 as in v4/v5 —
+  arm C because §12 measured it as the best-balanced dose (equal
+  AUC to v2, reversal 0.84, h=8 drift cut 41%).
+- **Everything else is the v2 recipe:** same world, splits/seeds
+  (train base 1000, val 2000, test 3000), 512 training clips,
+  30 epochs, Adam lr 2e-3, seed 0; detection thresholds from
+  validation only.
+- **Parameter accounting (declared, not discovered):** the encoder
+  is parameter-identical to v2's (162,880). The predictors cost
+  more: each half keeps the 128-wide hidden layers of the v2
+  predictor on a 32-d half, so two of them total 57,920 vs v2's
+  single 41,280. **v6 total: 220,800 params vs v2's 204,160
+  (+16,640, +8.2%)**, all of it in predictor width, none in the
+  embedding or encoder. The comparison is therefore "same note,
+  same encoder, somewhat wider predictors" — stated here so the
+  results below are read with that on the table.
+
+**Exams (identical protocols to §8/§9/§10):**
+
+1. **Sharp exam** — sharp-half surprise, one-step, v2 protocol
+   (mean primary, max secondary; per-type detection, reversal the
+   headline). This is v6's sharpness claim, and it is deliberately
+   *harder* than v2's exam in one respect: the sharp predictor sees
+   only 32 of the 64 numbers v2's predictor sees.
+2. **Steady exam** — steady-half rollout, v3 protocols (shared-start
+   drift at h = 1/2/4/8 + growth; fixed-target detection AUC by
+   horizon). This is v6's steadiness claim, on the steady half's
+   own 32-d space.
+3. **Combined exam** — full-64 one-step surprise and full-64
+   rollout (both half-predictions concatenated), same protocols,
+   so v6 can also be compared head-to-head as a single model
+   against v2 / arm C / v4 (re-reported from saved results, not
+   retrained).
+4. **Wiring check** — §11's ridge probes per half: position and
+   velocity R² read from v6's sharp half and steady half, and —
+   the control — from the first/last 32 dims of the *v2* embedding,
+   where the split is arbitrary because v2's code is entangled.
+   If v6's split is doing something real, its halves should
+   specialise (or at least each carry physics) differently from
+   v2's arbitrary halves.
+
+**Decision rule (declared in advance):** v6 **beats the trade-off**
+iff BOTH sides hold on the test split:
+
+- **Sharp side:** sharp-half reversal detection **≥ 0.85** AND
+  sharp-half mean-surprise AUC **≥ 0.975**;
+- **Steady side:** steady-half h=8 drift **≤ 0.65** AND steady-half
+  drift growth (h8/h1) **≤ ×20**.
+
+If exactly one side holds, the verdict is a partial success naming
+that side and the size of the other side's miss; if neither holds,
+v6 does not beat the trade-off. The bars are not moved after the
+results are seen — the §12 discipline, applied to §13 itself.
+As in §12, the rule reads the reported test metrics; a pass would
+be a promising single-seed result, not a proven optimum.
+
+### 13.2 Training
+
+One run, the pre-registered recipe, nothing adjusted after seeing
+any result. Wall time **67.6 s** on CPU (v2: 61.2 s; arm C: 69.5 s;
+v4: 125.0 s). Losses, first → last epoch: sharp one-step prediction
+0.640 → 0.016; steady one-step prediction 0.559 → 0.022; steady
+rollout (K=4) 0.690 → 0.092. Both halves learned; neither variance
+hinge is active at the end in a way that suggests collapse (the
+probes in §13.4 confirm the halves carry physics). Evaluation wall
+time 5.2 s. Tests: **58 passed** (49 + 9 new: split shapes and
+parameter accounting, the gradient-isolation guarantee, the
+sharp one-step isolation, the combined = mean-of-halves identity,
+the half rollout h=1 ≡ half one-step cross-check, loss
+decomposition, a tiny training run, and the pre-registered decision
+rule applied to fabricated numbers).
+
+### 13.3 Results — the three exams
+
+**Sharp exam** (one-step, v2 protocol; mean scorer, max scorer in
+parentheses). v6's row is the *sharp half alone* (32 dims, its own
+predictor); the endpoint rows are their full 64-d models, from
+saved results:
+
+| Model | AUC mean (max) | Reversal | Overall det. | False alarms | Teleport | Vanish | Pass-through |
+|---|---|---|---|---|---|---|---|
+| **v6 sharp half** | 0.983 (0.993) | 0.81 (0.94) | 0.906 | 0.062 | 0.81 | 1.00 | 1.00 |
+| v2 (full 64) | 0.986 (0.997) | **0.91** | 0.922 | 0.023 | 0.78 | 1.00 | 1.00 |
+| arm C (full 64) | **0.987** (0.994) | 0.84 | 0.914 | 0.016 | 0.81 | 1.00 | 1.00 |
+| v4 (full 64) | 0.966 (0.986) | 0.62 | 0.844 | 0.047 | 0.75 | 1.00 | 1.00 |
+
+**Steady exam** (rollout, v3 shared-start protocol, possible
+clips). v6's row is the *steady half alone*; endpoints are their
+full-64 rollouts:
+
+| Model | Drift h=1 | h=2 | h=4 | h=8 | Growth ×(h8/h1) | Det. AUC h=1 / 2 / 4 / 8 |
+|---|---|---|---|---|---|---|
+| **v6 steady half** | 0.023 | 0.064 | 0.190 | **0.532** | ×23.0 | 0.755 / 0.841 / 0.941 / 0.804 |
+| arm C (full 64) | 0.025 | 0.063 | 0.179 | 0.544 | ×21.4 | 0.805 / 0.886 / **0.950** / 0.797 |
+| v4 (full 64) | 0.075 | 0.156 | 0.292 | 0.509 | **×6.8** | 0.794 / 0.858 / 0.922 / 0.823 |
+| v2 (full 64) | 0.021 | 0.062 | 0.259 | 0.922 | ×44.4 | 0.820 / 0.890 / 0.948 / 0.730 |
+
+**Combined exam** (v6 as a single model: full-64 one-step surprise
+and full-64 rollout, both halves' predictions concatenated):
+
+| Exam | AUC / drift | Reversal / growth | Overall det. | False alarms |
+|---|---|---|---|---|
+| One-step (mean) | AUC **0.981** (max 0.992) | reversal **0.88** (max 0.97) | 0.922 | 0.070 |
+| Rollout | drift 0.020 / 0.061 / 0.215 / 0.707 (h=1/2/4/8) | growth ×34.8 | det. AUC 0.767 / 0.850 / 0.946 / 0.781 (h=1/2/4/8) | — |
+
+Three readings, kept separate because they answer different
+questions:
+
+- **The steady half does arm C's job in half the space.** Its h=8
+  drift (0.532) matches arm C's full-64 drift (0.544) and its h=4
+  detection AUC (0.941) is close to arm C's best-in-class 0.950 —
+  from 32 dims that also had to carry their own one-step physics.
+- **The sharp half keeps v2's AUC but not its reversal.** Mean AUC
+  0.983 vs v2's 0.986 — within noise of each other. But
+  mean-scorer reversal is 0.81, not v2's 0.91 (the max scorer
+  reads 0.94, so the signal is present; the mean-over-transitions
+  scorer at its validation threshold is where it is lost). False
+  alarms also rise (0.062 vs 0.023). Protecting the sharp path
+  from the rollout gradient did **not**, by itself, restore the
+  full-64 model's single-transition crispness.
+- **The combined rollout is dragged by the sharp half — by
+  design.** Full-64 rollout feeds both halves' predictions back;
+  the sharp half was never rollout-trained, so its half of the
+  combined error grows (h=8 0.707, ×34.8) even though the steady
+  half's own rollout is flat by comparison. The combined rollout
+  is the fairness check, not the product: v6's steadiness claim
+  lives in the steady exam, exactly as pre-registered.
+
+### 13.4 Wiring check — the halves are each complete notes
+
+§11 ridge probes restricted to each half's dims (fit on validation
+possible clips, R² on test possible clips). The control is the
+*v2* embedding cut at the same place — an arbitrary split of an
+entangled code:
+
+| Features | Position x | Position y | Velocity vx | Velocity vy |
+|---|---|---|---|---|
+| **v6 sharp half (32)** | 0.993 | 0.983 | **0.717** | 0.681 |
+| **v6 steady half (32)** | 0.991 | 0.979 | **0.704** | 0.640 |
+| v6 full 64 | 0.997 | 0.995 | 0.812 | 0.732 |
+| v2 first 32 (control) | 0.952 | 0.985 | 0.312 | 0.689 |
+| v2 last 32 (control) | 0.955 | 0.979 | 0.322 | 0.682 |
+| v2 full 64 | 0.984 | 0.992 | 0.581 | 0.743 |
+
+The split is doing something real, and it is not what "divide the
+physics between the pages" would predict. In v2, *neither* half
+can read vx on its own (0.31 / 0.32 — the chord must be whole;
+full-64 reads 0.581). In v6, **each half reads vx at 0.70+ on its
+own** — better than v2's *whole note* does. The halves did not
+partition the physics (the steady half is not velocity-free, the
+sharp half is not the sole velocity carrier); instead, each half
+became an informationally complete note in its own lines, because
+each half's predictor had to solve the whole prediction problem
+from its half alone. Specialisation happened at the level of the
+*training objective* (what each half is optimised for), not at the
+level of *which facts* each half stores.
+
+### 13.5 Verdict (per the pre-registered rule)
+
+| Criterion | Bar | v6 | Holds? |
+|---|---|---|---|
+| Sharp reversal | ≥ 0.85 | 0.81 | **No — miss by 0.04** (≈1–2 of 32 clips) |
+| Sharp mean AUC | ≥ 0.975 | 0.983 | Yes |
+| Steady h=8 drift | ≤ 0.65 | 0.532 | Yes |
+| Steady growth | ≤ ×20 | ×23.0 | **No — miss by 3.0** |
+
+**Formal verdict: neither side holds, so under the rule written
+before training, v6 does not beat the trade-off.** Both misses are
+near-misses and are reported as exactly that — the bars stay where
+§13.1 put them. The growth miss is the same mechanism §12.3
+flagged for arm C: the steady half's h=1 error (0.023) is the
+lowest of any rollout-trained model here, and the growth ratio
+divides by it; the absolute h=8 drift it was paired with (0.532)
+is the second-lowest ever measured in this project, behind only
+v4's full-dose 0.509. A ratio bar and an absolute bar were both
+declared; one of them failed. That is the result.
+
+What the split **did** establish, measured: (i) gradient isolation
+is real and testable — the sharp path's training is provably
+untouched by the rollout loss; (ii) a protected 32-d half matches
+the best full-64 gentle dose's drift while a sibling 32-d half
+holds v2-level AUC — the two objectives *can* be served
+simultaneously by separate subspaces at roughly their separate
+best levels, which no shared-note model in §10/§12 managed at both
+ends at once (arm C came closest); (iii) the combined model's
+reversal (0.88) is the best of any rollout-trained model in this
+project (v4 0.62, arm B 0.53, arm D 0.75, arm C 0.84).
+
+What it did **not** establish: that isolation restores v2's
+mean-scorer reversal *within the sharp half's own exam* (0.81 vs
+0.91). Three hypotheses, labelled as hypotheses, none tested here:
+(a) **capacity of the half-note** — §11 showed v2's velocity is a
+chord over all 64 lines; a 32-d half may cap how crisp a single
+transition can be, however clean its training; (b) **the shared
+trunk** — the declared exception: the trunk still receives the
+steady rollout gradient, so the features both heads read are
+partly rollout-shaped; the stricter variant (two fully separate
+encoders) was not built; (c) **small-sample noise** — the reversal
+miss is 1–2 clips of 32, and the max scorer's 0.94 cuts the other
+way. A second seed and the separate-encoders variant are the two
+follow-ups that would discriminate between these; neither is
+claimed here.
+
+The honest summary of §10–§13 together: the trade-off has now
+been attacked with a full dose, four gentle doses, and a
+structural split. Every attempt lands in the same neighbourhood —
+reversal 0.81–0.91 against h=8 drift 0.51–0.92 — bending the
+frontier, never clearing both bars at once in a single seed. That
+consistency is itself the finding: in this toy, sharpness and
+steadiness are genuinely competing goods, not an artefact of one
+bad recipe.
+
+### 13.6 Caveats
+
+Single seed, single run, as in every section. The 32/32 split was
+chosen a priori; other splits (e.g. 16/48) are untested and would
+be new pre-registrations, not continuations of this one. The
+sharp and steady exams live in 32-d half-spaces: their absolute
+MSEs are not comparable to full-64 errors (§10.5's caution,
+applied within one model), which is why the decision rule pairs
+each half-space drift with its own growth factor and why the
+combined exam exists for head-to-head full-space comparison.
+Growth factors divide by the h=1 error and inherit its noise —
+§12.3's warning, now costing a verdict for the second time; any
+future rule should probably bar on absolute drift at two horizons
+instead. Toy world, 16-frame clips, CPU.
+
+Reproduce with `make all-v6` (train ~68 s + evaluate ~5 s, CPU).
+Committed results: `results/v6_results.json` (pre-registration,
+all three exams, per-half probes, endpoints, decision);
+checkpoint and train log under `artifacts/v6/`; tests 58 passed
+(49 + 9 new). v1–v5 results and checkpoints untouched.
