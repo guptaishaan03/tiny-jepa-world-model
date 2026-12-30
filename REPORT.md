@@ -2714,3 +2714,150 @@ gentle-dose loss finite and backpropagating at 128-d,
 planning through the shared harness at 128-d, and a tiny
 end-to-end v10 run writing a loadable checkpoint).
 v1–v9 results and checkpoints untouched.
+
+## 20. v11 — scale once more: sixteen times the practice (Dec 29, 2026)
+
+### 20.1 Pre-registration (written before the v11 model was trained)
+
+§19's answer was double-edged. Scale helped everything —
+one-step MSE 0.127 → 0.038, drift h8 1.060 → 0.823,
+open-loop planning 21/128 → 39/128, MPC 65/128 → 123/128 —
+and both standing bars still failed: planning 39 against
+the oracle half's 64, drift 0.823 against 0.65. And §19's
+own cost accounting carried a warning: the drift return
+per training second was *visibly diminishing* — a 3.4×
+one-step gain had converted into only a 1.29× h8 gain,
+because compounding over ten unobserved steps outruns a
+better starting point. v11 asks the honest follow-up:
+**how much is left on the scale road?** One more 4× of
+data, on the winning recipe, with the expectation —
+declared now, before training — that the returns shrink
+again. The result is valuable either way: if ×16 nearly
+closes the drift bar, scale was the answer all along; if
+it plateaus, the project has *measured* the ceiling of
+this architecture in this data regime, which is a finding,
+not a failure of effort.
+
+The busboy version: same cook, same gentle recipe, same
+bigger kitchen and bigger notebook as v10. The only
+change is the practice rota: the original kitchen ran 512
+practice services (v8-steady), v10 ran 2,048, and v11 runs
+**8,192 — sixteen times the original**. The question is
+not "does practice help?" (§19 answered that) but "has
+this cook stopped getting better with practice yet?"
+
+**The model — v10's exact configuration.** `ActionJEPA
+(emb_dim=128)`, the v8-steady recipe unchanged in every
+constant: one-step action-conditioned loss + the arm-C
+rollout dose (K = 4, weight 0.3, unrolled on the model's
+own predictions conditioned on the clips' actual future
+actions) + variance hinge, gradient clipping at norm 1.0,
+Adam 2e-3, batch 64, seed 0. Parameters 237,824, as v10.
+Against v10 the single intervention is the data scale
+below; width, dose, and every other constant are held.
+
+**The intervention — data ×4 again.** 8,192 random-policy
+training clips from the *same* train stream as §17–§19:
+`make_interactive_sequences(8192, seed=31000)`. The
+generator consumes one rng stream sequentially, and this
+was verified *before training* (probe, this section's
+method note): clips 0–2047 of the 8,192 draw are
+bit-identical to v10's entire training set, and clips
+0–511 are bit-identical to v8/v9's — the draw *extends*
+the stream; it does not resample it. Clips 2048–8191 are
+fresh draws further down the same base-31000 stream. No
+clip from the validation (32000), test (33000) or
+planning (34000) bases is in the training data.
+
+**Steps — a declared adjustment, made before training.**
+A timing probe on this machine (real optimiser steps,
+batch 64, the gentle-dose loss, the 128-d model, the
+8,192-clip tensor) measured **0.53 s/step**. Holding
+v10's 30 epochs would mean 3,840 steps and a projected
+~34 min of training wall — over the ~25 min sanity cap
+for a CPU toy. So the epochs are scaled, here, in
+advance: **20 epochs over 8,192 clips = 2,560 optimiser
+steps**, projected ≈ 23 min at the probe's pace. Steps
+grow ×2.67 while data grows ×4 — sub-linear, as the cap
+requires — and each clip is seen 20 times instead of
+v10's 30. This is the one declared deviation from v10's
+configuration, and it is declared now, not after any
+result is seen.
+
+**Declared expectation (not a bar).** From §19's trend —
+the 512 → 2,048 step (which also carried the width
+doubling) bought drift −0.237 and planning +18 — a
+data-only ×4 should buy *less*: the expectation recorded
+here is drift h8 landing roughly in 0.70–0.80 and
+open-loop planning roughly in 45–55 successes, with both
+bars still failing. If v11 lands far above that, the
+diminishing-returns reading of §19 was wrong and the
+report will say so; if it lands at or below it, the
+scaling curve (§20.3) is the deliverable that shows the
+returns running out.
+
+**Exams — §17/§18/§19's, identical protocols.** (a)
+Teacher-forced one-step MSE on test base 33000, overall
+and on push transitions, next to v10's 0.038. (b) Rollout
+drift under true actions on the same test clips, curve A
+(K = 8, the §17 protocol) and curve B (K = 10, §18),
+next to v10's curves (h8 0.823). (c) **Primary:** the
+open-loop planning exam — the same 128 episodes from
+base 34000, H = 10, N = 256 shared candidates, 8×8
+target, ridge probe (α = 1.0) fitted on train-split
+embeddings only (the §17 default: the first 512 clips of
+base 31000, a subset of v11's training stream). (d)
+**Secondary (no bars):** closed-loop MPC for v11 on the
+same episodes, candidate stream seed 44000 exactly as in
+§18/§19. Before any v11 number is believed, the harness
+must reproduce the published record through its own code:
+§17's baselines (random 10/128, no-op 8/128, oracle
+128/128), v8 19/128 and v8-steady 21/128, both §17
+models' drift h8 to < 1e-9, §18's v8-steady MPC 65/128,
+and §19's v10 numbers (planning 39/128, drift h8 0.823,
+MPC 123/128) — the evaluation therefore runs v10 through
+every exam alongside v11. Failure anatomy, as in §18/§19:
+v11's failed-episode final-distance distribution against
+v10's failure mean (10.63 px), the no-op and oracle-push
+covariates split by success/failure, and the 8 episodes
+pure physics already solves (v10's planner spoiled 5 of
+the 8 — does scale fix that?). Reported as description,
+never as a verdict.
+
+**Pre-registered bars** (§15.5 discipline; the standing
+bars, **not moved, not softened**):
+
+- **(i) Planning.** v11's open-loop success rate over the
+  128 planning episodes is **≥ 2× the random-action
+  baseline** (with the baseline at 10/128, that is
+  **≥ 20/128** — v10 passed this half) AND **≥ 50% of
+  the oracle planner's success rate** (with the oracle
+  at 128/128, that is **≥ 64/128** — the half every model
+  so far has failed). Both halves reported separately.
+- **(ii) Drift.** v11's rollout drift under true actions
+  at **h = 8 ≤ 0.65** (curve A, test base 33000).
+
+**The scaling curve — a deliverable, not a bar.** §20.3
+reports the three points of the scale road on one table —
+v8-steady (512 clips, 64-d note, 93.4 s training) →
+v10 (2,048 clips, 128-d, 303.8 s) → v11 (8,192 clips,
+128-d, wall as run) — with drift h8 and open-loop
+planning at each point and the measured return per 4×
+step, so the section can state what each quadrupling
+bought and what the next one would be expected to buy.
+One honesty note, declared in advance: the first step of
+the curve mixes two changes (data ×4 *and* the width
+doubling, §19's declared package), so it overstates a
+pure data return; the second step (v10 → v11) isolates
+data alone, and the two steps are read accordingly.
+
+**Declared deviations from §19.** The data scale (2,048
+→ 8,192 clips) and the epoch adjustment it forces
+(30 → 20 epochs; 960 → 2,560 steps), and nothing else:
+same world, same impulse, same splits, same architecture
+and width, same dose, same planner, same episodes, same
+probe discipline, same baselines, same bars.
+
+One configuration, one training run: if something is
+broken, the bug gets fixed and named; the recipe does not
+get iterated against the exam numbers.
