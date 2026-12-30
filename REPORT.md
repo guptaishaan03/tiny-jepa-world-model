@@ -3068,3 +3068,145 @@ v8/v9's, the gentle-dose loss finite and backpropagating
 at 128-d, and a tiny end-to-end v11 run writing a
 loadable checkpoint). v1–v10 results and checkpoints
 untouched.
+
+## 21. v12 — the committee: distrust shaky futures (Dec 30, 2026)
+
+### 21.1 Pre-registration (written before any v12 member was trained or the ensemble planner was run)
+
+§20 measured the end of the scale road: a second 4× of
+data bought drift −0.057 and planning −1, at ~12× the
+price per unit of the first. But one wound survived
+every scale point untouched. Of the 8 planning episodes
+that pure physics — the no-op sequence — already
+solves, v10's planner spoiled 5, and v11's planner
+spoiled exactly the same 5. The planner keeps choosing
+push sequences that *hurt*, because the single model
+believes in futures that are not there — and a single
+model has no way to say "this one is a guess." v12
+attacks that specific wound, on a different axis from
+everything since §17: not the model, not the data, but
+**the planner's trust**. Three independently trained
+models picture each candidate future. Where all three
+picture the ball ending in nearly the same place, the
+future is solid. Where they picture three different
+places, that future is shaky — however good its average
+looks — and the planner should pay a penalty for
+choosing it.
+
+The busboy version: one cook judging where a tossed
+tray will land is a guess. Three cooks, trained
+separately, judging the same toss: if all three point
+at the same spot, throw it that way. If they point at
+three different spots, that toss is a gamble — pick a
+throw they agree on, even if its average spot is a
+touch farther from the table.
+
+**The committee — three members, v10's exact
+configuration.** Every member is §19.1's model and
+recipe, unchanged in every constant: `ActionJEPA
+(emb_dim=128)`, one-step loss + the arm-C rollout dose
+(K = 4, weight 0.3) + variance hinge, gradient clipping
+at norm 1.0, Adam 2e-3, batch 64, 2,048 training clips
+from the base-31000 stream, 30 epochs / 960 optimiser
+steps, 237,824 parameters. **Member 0 is the existing
+v10 checkpoint itself**, reused unmodified
+(`artifacts/v10/model.pt`, sha256
+`e003b46c55dc9ff3c6904ecfd2870de66ec42e1e4a9929c420a66cc68903860`
+at the time of writing). **Members 1 and 2 are fresh
+trainings identical except the RNG seed** (1 and 2
+respectively), which changes weight initialisation and
+batch order only: the training clips are drawn from
+the base-31000 numpy stream, which the torch seed does
+not touch, so all three members train on bit-identical
+data. Committee size **3**, fixed here.
+
+**The alignment problem, and the declared fix.**
+Independently trained embeddings live in different
+coordinate systems — member 1's note and member 2's
+note are written in different private shorthand, so
+their 128 numbers cannot be averaged, compared, or
+mixed in any way. Combination therefore happens in
+**position space only**: each member encodes the two
+frames and rolls *its own* predictor in *its own*
+embedding space, decodes *its own* predicted final
+position with *its own* ridge probe (α = 1.0, fitted on
+train-split embeddings only — the §17 protocol: the
+first 512 clips of base 31000), and only the decoded
+positions — two numbers per member per candidate — are
+ever combined. No member's embedding crosses into
+another member's space at any point.
+
+**The planner rule (the pre-registered constants).**
+The exam is §17–§20's, identical: the same 128
+episodes from base 34000, H = 10, the same N = 256
+candidate action sequences shared by every planner on
+each episode, the 8×8 target square. For candidate *c*
+and member *m*, let *p_m(c)* be the member's decoded
+predicted final ball position and *d_m(c)* its
+distance to the goal centre. The committee score is
+
+&nbsp;&nbsp;&nbsp;&nbsp;score(*c*) = mean over members of *d_m(c)* &nbsp;+&nbsp; **λ** × disagreement(*c*),
+
+where disagreement(*c*) = √(var_x + var_y) of the
+members' predicted positions {*p_m(c)*} (population
+variance across the 3 members) — the RMS distance of
+the members' predicted landing spots from their own
+centroid, in pixels. **λ = 1.0**, fixed here, before
+any ensemble number exists. The lowest-score candidate
+is executed in the real simulator, exactly as §17's
+planners execute theirs.
+
+**Controls.** (a) **v10 alone** through the identical
+harness — it must reproduce 39/128 (a harness check,
+and the solo reference the committee is judged
+against). (b) **Committee-mean planner: the same
+committee at λ = 0** — mean distance only, no penalty.
+It isolates what the disagreement penalty adds on top
+of plain ensembling; it carries no bar. (c) The
+standing baselines: random 10/128, no-op 8/128, oracle
+128/128 (§17). Each member's solo planning score is
+also reported, for reference; solo scores carry no
+bars.
+
+**Diagnostic (reporting only, no bar).** Two questions.
+First: for the λ = 1.0 planner's *chosen* sequence on
+each episode, the chosen candidate's disagreement,
+averaged over the episodes it wins vs the episodes it
+loses — does the penalty's own signal separate them?
+Second: the free-episode count — of the 8 episodes the
+no-op sequence already solves, how many does the
+ensemble spoil, against v10's 5 (§19/§20)?
+
+**Harness reproduction (before any v12 number is
+believed).** The evaluation must reproduce the
+published record through the shared code: §17's
+baselines (random 10/128, no-op 8/128, oracle 128/128),
+v8 19/128 and v8-steady 21/128, both §17 models' drift
+h8 to < 1e-9; §18's v8-steady MPC 65/128; §19's v10 in
+full (planning 39/128, drift h8 0.8231807351112366,
+MPC 123/128); §20's v11 (planning 38/128, drift h8
+0.766555905342102, MPC 125/128).
+
+**Pre-registered bar** (§15.5 discipline; the standing
+planning bar, **not moved, not softened**):
+
+- **Planning.** The ensemble (λ = 1.0) open-loop
+  success rate over the 128 episodes is **≥ 2× the
+  random-action baseline** (with the baseline at
+  10/128, that is **≥ 20/128**) AND **≥ 50% of the
+  oracle planner's success rate** (with the oracle at
+  128/128, that is **≥ 64/128**). Both halves reported
+  separately. The λ = 0 control, the solo scores and
+  the diagnostic carry no bars.
+
+**Declared deviations from §19/§20.** The planner
+changes — a three-model committee and a disagreement
+penalty replace the single model at decision time.
+The models do not: two additional trainings of §19's
+exact configuration at seeds 1 and 2, and member 0 is
+§19's checkpoint itself. No new data, no new splits,
+no new episodes, no new target. One committee size,
+one λ, one configuration: if something is broken, the
+bug gets fixed and named; λ does not get tuned against
+the exam, and the committee does not grow after the
+results are seen.
