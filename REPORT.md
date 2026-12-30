@@ -3415,3 +3415,180 @@ widths, member probes fitted on the train split only,
 member 0 loading the v10 checkpoint unmodified, and a
 tiny end-to-end member training run). v1–v11 results
 and checkpoints untouched.
+
+## 22. v13 — the data-diverse committee: three kitchens (Dec 30, 2026)
+
+### 22.1 Pre-registration (written before any v13 member was trained or the ensemble planner was run)
+
+§21 built a committee of three cooks and asked it to
+distrust the futures the cooks disagreed about. The
+committee planned better than any single model of the
+project (49/128) — but the distrust itself added +1
+episode, a coin flip, and its own diagnostic was flat:
+chosen futures that failed carried the same
+disagreement (2.003 px) as chosen futures that worked
+(2.012 px). §21.3 named the reason: the three members
+were **triplets** — same recipe, bit-identical training
+data, differing only in RNG seed — so where their
+shared education is wrong, all three are wrong
+together, and their disagreement measures seed noise,
+not uncertainty about the world. §21.4 left the
+follow-up as a named, untested question: **does
+training the members on different data give them
+different blind spots — and does their disagreement
+then finally point at the futures that fail?** v13 is
+that question, asked with everything else held still.
+
+The busboy version: v12's three cooks were triplets
+raised on identical meals in the same kitchen — of
+course they share blind spots; a dish none of them was
+ever served fools all three the same way. v13's cooks
+learn the same trade, from the same cookbook, but each
+trains in a **different kitchen**, on different
+services: when *these* three disagree about where a
+tossed tray lands, it might finally mean "none of us
+has seen this dish before" — and when they agree, it
+might finally mean the future is solid.
+
+**The committee — three members, v10's exact
+configuration, three different data streams.** Every
+member is §19.1's model and recipe, unchanged in every
+constant: `ActionJEPA (emb_dim=128)`, one-step loss +
+the arm-C rollout dose (K = 4, weight 0.3) + variance
+hinge, gradient clipping at norm 1.0, Adam 2e-3, batch
+64, 2,048 training clips, 30 epochs / 960 optimiser
+steps, 237,824 parameters. The ONLY change from §21 is
+where members 1 and 2's clips come from:
+
+- **Member 0 is the existing v10 checkpoint itself**,
+  reused unmodified (`artifacts/v10/model.pt`, sha256
+  `e003b46c55dc9ff3c6904ecfd2870de66ec42e1e4a9929c420a66cc68903860d`
+  — the corrected value of §21.2), trained on the
+  base-31000 stream at seed 0.
+- **Member 1**: RNG seed 1 (as in §21), trained on
+  **2,048 clips from the base-35000 stream**
+  (`make_interactive_sequences(2048, seed=35000)`).
+- **Member 2**: RNG seed 2 (as in §21), trained on
+  **2,048 clips from the base-36000 stream**.
+
+The three training streams are drawn by independent
+generators (`default_rng(base)`) and are pairwise
+disjoint; none of them touches the evaluation bases
+(validation 32000, test 33000, planning 34000). A test
+hashes clips drawn from all six bases and asserts the
+sets are pairwise disjoint, and each member's training
+log records its own stream base. Committee size **3**,
+fixed here.
+
+**Probes — the §17 protocol, applied per member.**
+Combination still happens in **position space only**
+(§21.1's alignment fix, unchanged): each member rolls
+its own predictor in its own embedding space and is
+decoded by its own ridge probe (α = 1.0). The one
+consequence of data diversity, declared here: each
+member's probe is fitted on the first 512 clips of
+**that member's own training stream** — member 0 on
+base 31000 (so member 0's probe is exactly §21's, and
+member 0 must reproduce v10's 39/128 solo through the
+harness), member 1 on base 35000, member 2 on base
+36000. No probe ever sees validation, test, or
+planning data.
+
+**The planner rule — identical to §21.1, constants
+carried over, not re-tuned.** The exam is §17–§21's,
+identical: the same 128 episodes from base 34000,
+H = 10, the same N = 256 candidate action sequences
+shared by every planner on each episode, the 8×8
+target square. For candidate *c* and member *m*,
+*p_m(c)* is the member's decoded predicted final ball
+position and *d_m(c)* its distance to the goal centre:
+
+&nbsp;&nbsp;&nbsp;&nbsp;score(*c*) = mean over members of *d_m(c)* &nbsp;+&nbsp; **λ** × disagreement(*c*),
+
+with disagreement(*c*) = √(var_x + var_y) of the
+members' predicted positions (population variance
+across the 3 members), and **λ = 1.0** — the same
+pre-registered constant as §21.1, imported from
+`src.ensemble` so it cannot drift, and **not
+re-tuned** against anything v12 showed. The
+lowest-score candidate is executed in the real
+simulator, exactly as before.
+
+**Controls.** (a) **Committee-mean planner: the same
+committee at λ = 0** — isolates the penalty's
+contribution on top of plain ensembling, as in §21;
+carries no bar. (b) **Each member solo** through the
+identical harness; member 0's solo count must equal
+the reproduction pass's v10 count (39/128) — a harness
+check, and the solo reference. (c) The standing
+baselines: random 10/128, no-op 8/128, oracle 128/128
+(§17). Solo scores carry no bars.
+
+**The hypothesis test (reporting, with its reading
+pre-registered here).** For the λ = 1.0 planner's
+*chosen* sequence on each episode, take the chosen
+candidate's disagreement, averaged over the episodes
+it loses minus the episodes it wins:
+
+&nbsp;&nbsp;&nbsp;&nbsp;gap = mean disagreement in failures − mean disagreement in successes.
+
+In v12 this gap was **−0.009 px** (2.003 in failures
+vs 2.012 in successes — flat, sign wrong). The reading,
+fixed before any v13 number exists: **a gap of
+≥ 0.5 px counts as "disagreement is now
+informative"** — the diverse committee's spread
+finally separates its wins from its losses; **a gap
+below 0.5 px counts as "still not informative"** at
+this scale, however the planning count lands. Also
+reported, as in §21.3: the penalty's win/loss split —
+on the episodes where λ = 1.0 chooses a different
+candidate from λ = 0, how many are wins (λ = 1.0
+succeeds, λ = 0 fails) vs losses (the reverse); v12's
+split was 39 changed, 9 won, 8 lost — and the
+free-episode count: of the 8 episodes the no-op
+sequence already solves, how many each planner spoils
+(v12: λ = 1.0 spoiled 6, λ = 0 spoiled 5, v10 spoiled
+5).
+
+**Harness reproduction (before any v13 number is
+believed).** The evaluation must reproduce the
+published record through the shared code: everything
+§21.1 required (§17's baselines — random 10/128,
+no-op 8/128, oracle 128/128 — v8 19/128 and v8-steady
+21/128, both §17 models' drift h8 to < 1e-9; §18's
+v8-steady MPC 65/128; §19's v10 in full — planning
+39/128, drift h8 0.8231807351112366, MPC 123/128;
+§20's v11 — planning 38/128, drift h8
+0.766555905342102, MPC 125/128) **plus §21's
+committee**: λ = 1.0 at 49/128, λ = 0 at 48/128, solo
+members 39/32/29, the λ = 1.0 chosen-disagreement
+means (2.012 px in successes, 2.003 px in failures,
+each within 0.01 px), and the win/loss decomposition
+of the committed `results/v12_results.json` records
+(39 changed choices, 9 wins, 8 losses).
+
+**Pre-registered bar** (§15.5 discipline; the standing
+planning bar, **not moved, not softened**):
+
+- **Planning.** The v13 ensemble (λ = 1.0) open-loop
+  success rate over the 128 episodes is **≥ 2× the
+  random-action baseline** (with the baseline at
+  10/128, that is **≥ 20/128**) AND **≥ 50% of the
+  oracle planner's success rate** (with the oracle at
+  128/128, that is **≥ 64/128**). Both halves reported
+  separately. The λ = 0 control, the solo scores, the
+  diagnostic and the hypothesis reading carry no bars.
+
+**Declared deviations from §21.** Exactly one:
+members 1 and 2 train on different data streams
+(bases 35000 and 36000 instead of 31000), and their
+probes are fitted on their own streams as declared
+above. The models, the recipe, the seeds, the
+committee size, λ, the planner, the exam, the
+episodes and the bar are §21's, untouched. One
+committee, one λ, one configuration: if something is
+broken, the bug gets fixed and named; nothing gets
+tuned after the results are seen. If data diversity
+also fails to make disagreement informative, that
+closes the ensemble-uncertainty line at this scale —
+the verdict will say so plainly, either way.
