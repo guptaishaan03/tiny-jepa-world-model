@@ -463,6 +463,40 @@ controls and verdict: [REPORT.md](REPORT.md)
 §21. Committed results: `results/v12_results.json`
 (reproduce: `make all-v12`).
 
+## Results — v13: three kitchens (the data-diverse committee)
+
+v12's cooks were triplets: same recipe, identical
+training data, different shuffles — so they shared
+their blind spots and their disagreement said nothing.
+v13 keeps everything else and changes only the
+schooling: the v10 model plus two fresh trainings of
+the identical recipe, one on a base-35000 stream of
+practice clips, one on base-36000 — three cooks from
+three different kitchens. Same committee planner, same
+distrust penalty (λ = 1.0, carried over unretuned).
+
+Straight answer: **the diverse committee is the best
+planner of the project — 57/128** (v12: 49, v10: 39),
+its members are individually steadier (solo spread 3
+successes, vs the triplets' 10), and it nearly stops
+spoiling the free episodes: only **2 of 8** episodes
+plain physics already solves, where v12 spoiled 6 and
+v10 spoiled 5. The disagreement signal also woke up:
+chosen futures that fail now carry visibly more
+disagreement than ones that succeed (+0.38 px gap,
+where v12's was flat at −0.01). But the reading was
+written down before training — "informative" needs a
+gap of 0.5 px — and 0.38 is below it, so the
+registered verdict stands: **still not informative**,
+and the standing planning bar still fails (57 < 64,
+the closest yet). Per the pre-registration, that
+closes the disagreement line at this scale — with the
+diverse committee kept as the best planner the
+project has. Full pre-registration, controls and
+verdict: [REPORT.md](REPORT.md)
+§22. Committed results: `results/v13_results.json`
+(reproduce: `make all-v13`).
+
 ## Quickstart
 
 ```bash

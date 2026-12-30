@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9 train-v10 evaluate-v10 all-v10 train-v11 evaluate-v11 all-v11 train-v12-members evaluate-v12 all-v12
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9 train-v10 evaluate-v10 all-v10 train-v11 evaluate-v11 all-v11 train-v12-members evaluate-v12 all-v12 train-v13-members evaluate-v13 all-v13
 
 install:
 	pip install -r requirements.txt
@@ -178,3 +178,24 @@ evaluate-v12:
 	python -m src.evaluate_v12
 
 all-v12: train-v12-members evaluate-v12
+
+# v13: the data-diverse committee (S22.1). Same committee,
+# same planner, same lambda = 1.0 as v12 -- the ONLY change
+# is the data: member 0 IS the v10 checkpoint (base-31000
+# stream), member 1 trains on the base-35000 stream,
+# member 2 on the base-36000 stream, each decoded by a
+# probe fitted on its own stream. Evaluation first
+# reproduces S17-S21 (incl. the v12 committee) through the
+# shared harness, then runs the 128-episode committee exam
+# plus the pre-registered hypothesis test (disagreement
+# gap >= 0.5 px = informative). Writes
+# results/v13_results.json; checkpoints under
+# artifacts/v13/member<k>/.
+train-v13-members:
+	python -m src.train_v13 --member 1
+	python -m src.train_v13 --member 2
+
+evaluate-v13:
+	python -m src.evaluate_v13
+
+all-v13: train-v13-members evaluate-v13

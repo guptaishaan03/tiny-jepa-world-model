@@ -3592,3 +3592,228 @@ tuned after the results are seen. If data diversity
 also fails to make disagreement informative, that
 closes the ensemble-uncertainty line at this scale —
 the verdict will say so plainly, either way.
+
+### 22.2 Method, as run
+
+Implemented as pre-registered (§22.1 was committed and
+pushed before any v13 member was trained). Members 1
+and 2 were trained by `src/train_v13.py`
+(`make train-v13-members`) — v10's loop with its
+constants imported from `src.train_v10`, seeds 1 and 2
+as in §21, but drawing their 2,048 clips from the
+base-35000 and base-36000 streams respectively — in
+**305.4 s** and **321.1 s** (member 0's original v10
+run: 303.8 s). Final one-step training losses: member
+0 0.0350, member 1 0.0254, member 2 0.0286 — ordinary
+v10-quality models. Each member's position probe,
+fitted on the first 512 clips of its own stream, reads
+its note at R² 0.9998–0.9999 on the validation base.
+The committee planner and exam live in
+`src/ensemble_v13.py` and `src/evaluate_v13.py`
+(`make evaluate-v13`, evaluation wall 122.8 s): the
+planner machinery is `src.ensemble`'s, shared with
+v12, and per episode each member's decoded positions
+for all 256 candidates are computed once, so the solo,
+λ = 0 and λ = 1.0 choices differ *only* in their
+scoring rule. Member 0's checkpoint sha256 was
+recorded before and after the run — identical, and
+identical to §22.1's value; the file was never
+modified.
+
+**Harness check before believing any of it.** The
+evaluation reproduced the entire published record
+through the shared code: §17's baselines (random
+10/128, no-op 8/128, oracle 128/128), v8 19/128 and
+v8-steady 21/128, both §17 models' drift h8 to
+< 1e-9, §18's v8-steady MPC 65/128, §19's v10 in full
+(planning 39/128, drift h8 0.8231807351112366, MPC
+123/128), §20's v11 (planning 38/128, drift h8
+0.766555905342102, MPC 125/128) — **and §21's
+committee, re-run through the same exam**: λ = 1.0 at
+49/128, λ = 0 at 48/128, solo members 39/32/29, the
+λ = 1.0 chosen-disagreement means within the
+pre-registered 0.01 px of the published 2.012/2.003,
+λ = 1.0 spoiling 6 of the 8 free episodes, and the
+win/loss decomposition recomputed from the committed
+`results/v12_results.json` records — 39 changed
+choices, 9 wins, 8 losses — matching §21.3 exactly.
+Inside the v13 exam, the cross-checks also held:
+member 0 planning solo through the committee pass
+scored 39/128, the same count the reproduction pass
+gives v10, and the free-episode count (8) matches the
+no-op count. The v13 numbers below sit on a
+verified-identical exam.
+
+### 22.3 Results
+
+**Solo members (reference, no bars).**
+
+| planner | successes | mean final dist | failure mean dist |
+|---|---|---|---|
+| member 0 (= v10, base 31000) | 39/128 | 8.33 px | 10.63 px |
+| member 1 (base 35000) | 38/128 | 6.86 px | 8.36 px |
+| member 2 (base 36000) | 36/128 | 7.92 px | 9.87 px |
+
+The first thing data diversity changes is the members
+themselves: the solo spread is **3 successes**
+(39/38/36) where v12's seed-only triplets spread
+**10** (39/32/29). Different kitchens produced three
+comparably good cooks; the same kitchen produced one
+good cook and two noticeably weaker ones. (Member 0's
+row is §21's v10 row, reproduced — it is the same
+checkpoint, probe and exam.)
+
+**The committee.**
+
+| planner | successes | mean final dist | failure mean dist |
+|---|---|---|---|
+| **v13 ensemble, λ = 1.0 (pre-registered)** | **57/128** | **5.59 px** | 7.61 px |
+| v13 ensemble, λ = 0 (control) | 54/128 | 5.77 px | 7.71 px |
+| v12 ensemble, λ = 1.0 (§21) | 49/128 | 5.36 px | 6.93 px |
+| best solo member (v10) | 39/128 | 8.33 px | 10.63 px |
+| oracle | 128/128 | — | — |
+| random | 10/128 | — | — |
+
+**57/128 is the best open-loop planning score of the
+project** (v12 49, v10 39, v11 38). The decomposition,
+against v12's: plain ensembling over the diverse
+members (λ = 0) is worth **+15** over the best member
+(v12: +9), and the disagreement penalty adds **+3**
+(v12: +1). The penalty's win/loss split: it changes
+the chosen candidate on 39 episodes — the same count
+as v12, by coincidence — splitting **10 wins against
+7 losses** (v12: 9 against 8). A positive tilt, no
+longer a perfect coin flip, but +3 net on a
+128-episode count is still inside the count's noise
+(§15.5); the count alone does not convict or acquit
+the penalty. The diagnostic does more of the talking.
+
+**Hypothesis test (reading pre-registered in
+§22.1).** For the λ = 1.0 planner's chosen sequences,
+the chosen candidate's disagreement averages
+**1.864 px in its successes and 2.247 px in its
+failures — a gap of +0.383 px.** In v12 the same gap
+was **−0.009 px**: dead flat, sign wrong. The diverse
+committee's disagreement is no longer flat — it
+points the way the hypothesis said it should, and at
+roughly forty times v12's (absolute) separation. The
+separation is a property of the committee's spread,
+not something the penalty manufactures: the λ = 0
+planner's chosen candidates show it too (2.204 px in
+successes vs 2.668 px in failures), and the penalty's
+own effect is visible in the levels — it steers the
+committee to lower-disagreement choices (1.86/2.25 px
+at λ = 1.0 vs 2.20/2.67 px at λ = 0).
+
+But §22.1 fixed the reading before any of these
+numbers existed: **informative requires a gap of
+≥ 0.5 px, and 0.383 is below 0.5.** The registered
+reading is therefore **"still not informative"** —
+stated here exactly as registered, with the movement
+recorded beside it. The threshold does not move
+because the number landed near it; that is what
+pre-registration is for.
+
+**Free episodes.** The wound §21 and §22 both aimed
+at is, this time, largely healed: of the 8 episodes
+pure physics already solves, **the λ = 1.0 committee
+spoils only 2** — against 6 for v12's λ = 1.0 and 5
+for v10. And on exactly these episodes the penalty is
+the best performer in the room: the solo members
+spoil 5, 6 and 7 of the 8, the λ = 0 committee spoils
+3, and λ = 1.0 spoils 2. Where the right move is
+"leave the tray alone," a committee that can distrust
+its own agreement finally leaves it alone more often
+than not.
+
+### 22.4 Verdict (per the pre-registered bar and reading)
+
+- **Planning bar: FAIL.** Random half: **pass**
+  (57/128 = 5.7× the random baseline, bar ≥ 20/128).
+  Oracle half: **fail** (57/128 = 44.5% of the oracle,
+  bar ≥ 64/128). The bar requires both. The ensemble
+  is the closest any learned planner has come — 7
+  successes short, where v12 was 15 short.
+- **Hypothesis reading: "still not informative"** —
+  by §22.1's pre-registered ≥ 0.5 px rule, applied to
+  a measured gap of +0.383 px. Recorded with its
+  context: the gap moved from −0.009 px (v12) to
+  +0.383 px, the win/loss split tilted from 9/8 to
+  10/7, and the free-episode spoiling the line of
+  work was built to fix fell from 6/8 to 2/8. The
+  signal woke up; it did not reach the registered
+  strength.
+
+The honest summary: **data diversity is worth a
+great deal; the distrust, judged by its own
+registered test, is still not proven.** Swapping the
+members' shared schooling for three separate streams
+gained +8 planning successes over v12's committee,
+tightened the solo spread from 10 to 3, and nearly
+eliminated the free-episode spoiling — the diverse
+committee is simply a better committee, mostly
+through better members and stronger plain ensembling.
+The disagreement penalty on top remains a small,
+positive, unproven effect: +3 net successes, a
+positive win/loss tilt, the project's best
+free-episode behaviour — and a diagnostic gap that
+fell short of the line §22.1 drew for calling it
+informative. §22.1 declared the closing condition in
+advance: if data diversity also failed to make
+disagreement informative, the ensemble-uncertainty
+line closes at this scale. By the registered
+reading, it did fail — so **the line closes here**,
+with the diverse committee kept as the project's best
+planner and the disagreement idea recorded as what
+the measurements say it is: awake, weak, and short of
+its bar, in a regime where three small models of one
+ball may simply not have enough world to disagree
+about. λ stays where §21.1 put it; nothing was
+re-tuned.
+
+### 22.5 Caveats
+
+Single committee, single λ, single configuration — by
+pre-registration; nothing was tuned after the numbers
+were seen. The penalty's +3 net contribution is inside
+the 128-episode count's noise (§15.5); the case for it
+rests on three modest measures pointing the same way
+(the gap's sign and size, the win/loss tilt, the
+free-episode count), none decisive alone. The
+hypothesis reading is threshold-sensitive by
+construction — 0.383 px against a 0.5 px line — and
+the line was fixed in §22.1 before training precisely
+so that this paragraph would report a registered
+verdict rather than negotiate one. The three streams
+are disjoint samples of the *same* world under the
+*same* random policy: diversity here is diversity of
+sampled experience, not of world, policy, or recipe —
+stronger forms of diversity are a different design and
+remain untested. The committee costs 3× the solo
+planner's rollout compute at decision time (still
+trivial at this scale) and was not run under the MPC
+feedback contract, which §22.1 did not include.
+
+Reproduce with `make all-v13` (trains members 1–2 in
+~627 s, evaluates in ~123 s; member 0 is the existing
+v10 checkpoint). Committed results:
+`results/v13_results.json` (config with member data
+bases and member 0's sha256 before/after, harness
+reproduction checks against §17–§21 including the
+v12 committee and its win/loss decomposition, solo
+scores, the λ = 1.0 and λ = 0 ensemble exams, the
+diagnostic and the pre-registered hypothesis reading,
+the win/loss splits, free-episode counts, per-episode
+committee records, bar verdicts); checkpoints under
+`artifacts/v13/`; tests 121 passed (112 + 9 new: the
+pre-registered v13 constants including λ shared with
+§21 as the same constant object and the member stream
+bases, stream disjointness hashed clip-by-clip across
+all member and evaluation bases, the refusal to train
+member 0, member probes fitted on each member's own
+stream only, position-space-only combination proven
+with members of different embedding widths, member 0
+loading the v10 checkpoint unmodified, and tiny
+end-to-end member runs recording their own stream
+bases and seeds). v1–v12 results and checkpoints
+untouched.
