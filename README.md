@@ -399,6 +399,35 @@ Full pre-registration, tables and verdict: [REPORT.md](REPORT.md)
 §19. Committed results: `results/v10_results.json` (reproduce:
 `make all-v10`).
 
+## Results — v11: scale once more (sixteen times the practice)
+
+Same cook, same recipe, same bigger kitchen as v10 — the
+rota is the only change: 8,192 practice services, sixteen
+times the original kitchen's 512. The question was whether
+the returns had run out. §20.1 declared the expectation
+before training: they would shrink again.
+
+Straight answer: **the scale road has run out.** One-step
+error improves again (0.027 vs v10's 0.038) and drift at
+8 steps improves again to **0.767** — the closest yet to
+the 0.65 bar, still 18% above it — but open-loop planning
+does not move: **38/128**, one *fewer* than v10's 39,
+against the bar's 64. Both bars fail, unmoved. The failures
+land closer than ever (mean 8.4 px vs v10's 10.6) — the
+journeys end nearer the target; the same number end inside
+the box. The three-point scaling curve is the section's
+deliverable: the first 4× of data bought drift −0.237 and
++18 planning successes for +210 s of training; the second
+4× bought drift −0.057 and −1 successes for +584 s. The
+price of a unit of drift rose ~12× in one step. With the
+tasting cook (MPC), v11 reaches **125/128** (v10: 123) —
+the practical system was already saturated. What limits
+blind ten-step imagination here is not a data shortage
+anymore; it is the compounding itself. Full
+pre-registration, the curve and the verdict: [REPORT.md](REPORT.md)
+§20. Committed results: `results/v11_results.json`
+(reproduce: `make all-v11`).
+
 ## Quickstart
 
 ```bash

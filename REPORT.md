@@ -2861,3 +2861,210 @@ probe discipline, same baselines, same bars.
 One configuration, one training run: if something is
 broken, the bug gets fixed and named; the recipe does not
 get iterated against the exam numbers.
+
+### 20.2 Method, as run
+
+Implemented in `src/train_v11.py` (`make train-v11`) with
+the configuration exactly as pre-registered — v10's model
+and recipe untouched, 8,192 clips from the base-31000
+stream, 20 epochs (2,560 optimiser steps) — and
+`src/evaluate_v11.py` (`make evaluate-v11`), which reuses
+§17's own exam functions and §18's drift/MPC harness, and
+runs v10 through every exam alongside v11 so §19 is
+reproduced, not merely cited. Training wall **887.9 s**
+(the probe's 0.53 s/step projection said ~23 min; the run
+itself averaged 0.35 s/step and finished in ~15 min — the
+declared configuration was run unchanged either way).
+Final training losses: one-step 0.0266, rollout 0.1103
+(v10: 0.035 / 0.130). Evaluation wall 89.4 s. Parameters
+237,824, as v10.
+
+**Harness check before believing any of it.** The
+evaluation reproduced the entire published record through
+the shared code: §17's baselines (random 10/128, no-op
+8/128, oracle 128/128), v8 19/128 and v8-steady 21/128,
+both §17 models' drift h8 to < 1e-9, §18's v8-steady MPC
+65/128 — and §19's v10 in full: planning 39/128, drift h8
+0.8231807351112366 (bit-exact), MPC 123/128. A per-episode
+anatomy pass independently reproduced v11's planning
+count (38) before its covariates were trusted. The v11
+numbers below sit on a verified-identical exam.
+
+### 20.3 Results
+
+**Prediction (test base 33000, teacher-forced one-step
+MSE).** Still improving, more slowly:
+
+| model | overall | push steps | no-op steps |
+|---|---|---|---|
+| v8-steady | 0.127 | 0.132 | 0.108 |
+| v10 | 0.038 | 0.038 | 0.035 |
+| **v11** | **0.027** | **0.028** | **0.023** |
+
+One-step error falls another 27% against v10, and the
+position probe reads v11's note at R² 0.99990 / 0.99990.
+
+**Drift under true actions (curve A, K = 8).** v11 is
+below v10 at *every* horizon — by a margin that shrinks
+as the rollout lengthens, the same erosion §19 saw:
+
+| h | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| v10 | 0.026 | 0.064 | 0.125 | 0.220 | 0.346 | 0.509 | 0.667 | 0.823 |
+| **v11** | **0.018** | **0.050** | **0.112** | **0.207** | **0.323** | **0.464** | **0.618** | **0.767** |
+
+At h = 1 v11 is 1.44× better than v10; at h = 8 only
+1.07× (0.767 vs 0.823, −7%). Curve B (K = 10) agrees:
+h10 1.005 vs v10's 1.077. Four times the data bought a
+better starting point again — and compounding ate almost
+all of it again.
+
+**Planning — primary exam (open loop, same 128
+episodes).**
+
+| planner | successes | rate |
+|---|---|---|
+| oracle | 128/128 | 100% |
+| v10 | 39/128 | 30.5% |
+| **v11** | **38/128** | **29.7%** |
+| v8-steady | 21/128 | 16.4% |
+| random | 10/128 | 7.8% |
+| no-op | 8/128 | 6.3% |
+
+The headline is flat: **one fewer success than v10**,
+despite better prediction and better drift at every
+horizon. The honest nuance sits underneath the count —
+v11's episodes end much closer to the goal on average
+(mean final distance 6.75 px vs v10's 8.33) and its
+*failures* land closer too (mean 8.36 px, median 7.77,
+vs v10's 10.63 / 9.02). More of the ball's journeys end
+*near* the target; essentially the same number end
+*inside* the 8×8 box. §15.5's warning applies in full:
+the success count is a thresholded, high-variance
+statistic, and the bar is judged on it — but the distance
+distribution is the fair description of what scale did,
+and it improved while the count did not.
+
+**MPC — secondary (no bars).** With re-planning after
+every executed action, v11 reaches **125/128 (97.7%)**,
+mean final distance 1.36 px — a small gain on v10's
+123/128 and 1.79 px under the identical loop. The
+feedback contract was already near saturation at v10;
+scale adds almost nothing there either.
+
+**Failure anatomy.** v11's 90 failures land a mean
+8.36 px from the goal centre (median 7.77) — closer than
+v10's failures (10.63), closer than any model's before,
+and still not near-misses at the box's scale. The
+failures do **not** concentrate where pushes dominate:
+the oracle's sequences use the same mean pushes in
+v11's successes as in its failures (8.03 vs 8.10), the
+push-tercile split is flat (≤8 pushes: 23/77; 9 pushes:
+12/37; 10 pushes: 3/14), and the no-op-distance terciles
+are flat too (12/43, 13/42, 13/43 — v10's non-monotone
+12/18/9 has levelled out). One blemish survives scale
+untouched: of the 8 episodes pure physics already
+solves, v11's planner still spoils 5 (it succeeds on
+3/8, vs 35/120 on episodes that need intervention) —
+exactly v10's count. Sixteen times the original data did
+not teach the planner to leave a winning tray alone.
+
+**The scaling curve (the §20.1 deliverable).**
+
+| point | clips | note | steps | train s | drift h8 | planning |
+|---|---|---|---|---|---|---|
+| v8-steady | 512 | 64-d | 240 | 93.4 | 1.060 | 21/128 |
+| v10 | 2,048 | 128-d | 960 | 303.8 | 0.823 | 39/128 |
+| v11 | 8,192 | 128-d | 2,560 | 887.9 | 0.767 | 38/128 |
+
+Return per 4× step:
+
+| step | extra train s | drift h8 bought | planning bought | cost per 0.01 drift |
+|---|---|---|---|---|
+| 512 → 2,048 | +210 | −0.237 | +18 | ~9 s |
+| 2,048 → 8,192 | +584 | −0.057 | −1 | ~103 s |
+
+The second quadrupling cost 2.8× the extra seconds of
+the first and bought 24% of its drift gain and none of
+its planning gain — the per-unit price of drift rose
+~12× in one step. (Read with §20.1's honesty note: the
+first step also carried the width doubling, so its
+return overstates pure data; the second step is data
+alone, which makes the collapse *more* informative, not
+less.) If the shrink factor repeated once more — pure
+arithmetic, not a promise — a ×64 model would land near
+drift 0.75 and a planning count within noise of 38, for
+roughly another hour of training. The road has run out
+at this architecture: what remains is not a data
+shortage but the compounding itself.
+
+**Declared expectation, scored.** §20.1 expected drift
+h8 in 0.70–0.80 and planning in 45–55. Drift landed in
+range (0.767); planning landed *below* the range (38) —
+the expectation was too kind to planning, and the
+diminishing-returns reading it was built on was, if
+anything, too kind as well.
+
+### 20.4 Verdict (per the pre-registered bars)
+
+- **Bar (i) — planning: FAIL.** Random half: **pass**
+  (38/128 = 3.8× the random baseline, bar ≥ 20/128).
+  Oracle half: **fail** (38/128 = 29.7% of the oracle,
+  bar ≥ 64/128). The bar requires both.
+- **Bar (ii) — drift h8 ≤ 0.65: FAIL.** v11 scores
+  0.767 — the closest any model has come (v8 1.325,
+  v8-steady 1.060, v9 1.189, v10 0.823), and still 18%
+  above the bar.
+
+The honest summary: **the ceiling is now measured, not
+guessed.** Scale was worth taking twice — the first
+quadrupling nearly doubled planning, and the practical
+system (scaled model + feedback) sits at 125/128 — but
+the second quadrupling is the plateau announcing itself:
+better notes, better one-step predictions, better drift
+at every horizon, closer failures, and a planning count
+that did not move. Ten steps of blind imagination in
+this world is limited by error compounding inside a
+64/128-d note rolled through a small predictor, and no
+amount of same-regime data tried here — up to 8,192
+clips, 16× the original — has beaten it. What would
+have to change is the regime itself (the architecture,
+the horizon structure, the feedback contract), and that
+is a different section's question, not a bigger rota.
+
+### 20.5 Caveats
+
+Single seed, single configuration, toy world — as
+throughout. The planning success count is a thresholded
+statistic on 128 episodes (§15.5): v11's −1 against v10
+is well inside episode noise, and the report leans on
+the distance distribution for description while judging
+the bar on the count, exactly as pre-registered. v11's
+epochs differ from v10's (20 vs 30) by the declared
+§20.1 adjustment — steps still grew ×2.67, and each clip
+was seen fewer times; a purist's data-scaling curve
+would hold epochs fixed and pay the ~34 min, and the
+curve's second step should be read with that footnote
+attached. The scaling curve's first step mixes the
+width change with data (§19's declared package); only
+the second step isolates data. MPC pairs with open-loop
+on episodes and goals but uses its own candidate stream
+(seed 44000, as in §18/§19). The recipe was not iterated
+after these numbers were seen.
+
+Reproduce with `make all-v11` (trains ~888 s, evaluates
+~89 s). Committed results: `results/v11_results.json`
+(config, harness reproduction checks against §17/§18/§19,
+prediction exam, both drift curves, probe R², primary
+planning exam with counts, failure anatomy with
+per-episode records, MPC exam, the three-point scaling
+curve, bar verdicts); checkpoint under `artifacts/v11/`;
+tests 103 passed (98 + 5 new: the pre-registered v11
+constants including the 2,560-step declaration,
+train-stream disjointness from the eval bases, the
+stream-extension property to 8,192 with the first 2,048
+clips bit-identical to v10's set and the first 512 to
+v8/v9's, the gentle-dose loss finite and backpropagating
+at 128-d, and a tiny end-to-end v11 run writing a
+loadable checkpoint). v1–v10 results and checkpoints
+untouched.

@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9 train-v10 evaluate-v10 all-v10
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9 train-v10 evaluate-v10 all-v10 train-v11 evaluate-v11 all-v11
 
 install:
 	pip install -r requirements.txt
@@ -137,3 +137,22 @@ evaluate-v10:
 	python -m src.evaluate_v10
 
 all-v10: train-v10 evaluate-v10
+
+# v11: scale once more -- v10's exact configuration (128-d,
+# gentle dose K=4 w=0.3, clip 1.0) with the S20.1 intervention:
+# data x4 again (8,192 train clips, base-31000 stream extended;
+# first 2,048 bit-identical to v10's set), epochs adjusted
+# 30 -> 20 (2,560 steps) per the pre-training timing probe.
+# Evaluation reruns the S17/S18/S19 exams (prediction, drift
+# curves A/B, the same 128-episode open-loop planning exam
+# through the S17 harness, with S17/S18/S19 reproduction
+# checks incl. v10) plus the secondary MPC exam and the
+# three-point scaling curve. Writes results/v11_results.json;
+# checkpoints under artifacts/v11/.
+train-v11:
+	python -m src.train_v11
+
+evaluate-v11:
+	python -m src.evaluate_v11
+
+all-v11: train-v11 evaluate-v11
