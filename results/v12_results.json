@@ -1,0 +1,5356 @@
+{
+  "section": "S21 v12: the committee -- distrust shaky futures",
+  "config": {
+    "committee_size": 3,
+    "member_seeds": [
+      0,
+      1,
+      2
+    ],
+    "member0": "the v10 checkpoint, reused unmodified",
+    "member0_checkpoint": "/home/hatch/workspace/tiny-jepa-world-model/artifacts/v10/model.pt",
+    "member0_sha256_before": "e003b46c55dc9ff3c6904ecfd2870de66ec42e1e4a9929c420a66cc68903860d",
+    "member0_sha256_after": "e003b46c55dc9ff3c6904ecfd2870de66ec42e1e4a9929c420a66cc68903860d",
+    "member0_sha256_matches_S21_1": true,
+    "recipe": "v10 exactly (S19.1): ActionJEPA emb_dim 128, one-step + rollout (K=4, w=0.3) + variance hinge, grad clip 1.0, Adam 2e-3, batch 64, 2048 clips base 31000, 30 epochs / 960 steps; members 1-2 differ only in RNG seed",
+    "penalty_lambda": 1.0,
+    "combination": "position space only: per-member decoded final positions; score = mean distance + lambda * sqrt(var_x + var_y) across members",
+    "horizon": 10,
+    "n_candidates": 256,
+    "n_episodes": 128,
+    "bases": {
+      "train": 31000,
+      "val": 32000,
+      "test": 33000,
+      "plan": 34000
+    },
+    "member_train_wall_seconds": {
+      "member0": 303.83473110198975,
+      "member1": 356.03358602523804,
+      "member2": 311.56292366981506
+    },
+    "member_final_pred_loss": {
+      "member0": 0.034971488697919995,
+      "member1": 0.024428069358691573,
+      "member2": 0.02597568096825853
+    },
+    "probe_fit": {
+      "members": [
+        {
+          "seed_base": 31000,
+          "n_frames_fit": 8192
+        },
+        {
+          "seed_base": 31000,
+          "n_frames_fit": 8192
+        },
+        {
+          "seed_base": 31000,
+          "n_frames_fit": 8192
+        }
+      ]
+    },
+    "probe_r2_on_validation": {
+      "member0": {
+        "x": 0.999827624664351,
+        "y": 0.9998540598625654
+      },
+      "member1": {
+        "x": 0.9999351454250781,
+        "y": 0.9998922933810964
+      },
+      "member2": {
+        "x": 0.9998552627867842,
+        "y": 0.9998801403514451
+      }
+    }
+  },
+  "harness_reproduction": {
+    "planning_vs_published": {
+      "random": {
+        "this_run": 10,
+        "published": 10
+      },
+      "noop": {
+        "this_run": 8,
+        "published": 8
+      },
+      "oracle": {
+        "this_run": 128,
+        "published": 128
+      },
+      "conditioned": {
+        "this_run": 19,
+        "published": 19
+      },
+      "steady": {
+        "this_run": 21,
+        "published": 21
+      },
+      "v10": {
+        "this_run": 39,
+        "published": 39
+      },
+      "v11": {
+        "this_run": 38,
+        "published": 38
+      }
+    },
+    "drift_curveA_h8_vs_published": {
+      "conditioned": {
+        "this_run": 1.324542760848999,
+        "published": 1.324542760848999
+      },
+      "steady": {
+        "this_run": 1.0600172281265259,
+        "published": 1.0600172281265259
+      },
+      "v10": {
+        "this_run": 0.8231807351112366,
+        "published": 0.8231807351112366
+      },
+      "v11": {
+        "this_run": 0.766555905342102,
+        "published": 0.766555905342102
+      }
+    },
+    "mpc_vs_published": {
+      "steady": {
+        "this_run": 65,
+        "published": 65
+      },
+      "v10": {
+        "this_run": 123,
+        "published": 123
+      },
+      "v11": {
+        "this_run": 125,
+        "published": 125
+      }
+    },
+    "all_match": true
+  },
+  "member_solo": {
+    "member0": {
+      "successes": 39,
+      "success_rate": 0.3046875,
+      "mean_final_distance": 8.328953098749665,
+      "median_final_distance": 7.340065678497553,
+      "failure_mean_final_distance": 10.629960622007964,
+      "failure_median_final_distance": 9.017610416717835,
+      "n_failures": 89
+    },
+    "member1": {
+      "successes": 32,
+      "success_rate": 0.25,
+      "mean_final_distance": 6.622011052567446,
+      "median_final_distance": 6.491690556865311,
+      "failure_mean_final_distance": 7.785021489951073,
+      "failure_median_final_distance": 7.231237225341291,
+      "n_failures": 96
+    },
+    "member2": {
+      "successes": 29,
+      "success_rate": 0.2265625,
+      "mean_final_distance": 7.1973209513178205,
+      "median_final_distance": 6.899638403965785,
+      "failure_mean_final_distance": 8.419052448995377,
+      "failure_median_final_distance": 8.210737874206487,
+      "n_failures": 99
+    }
+  },
+  "ensemble": {
+    "lambda1_preregistered": {
+      "successes": 49,
+      "success_rate": 0.3828125,
+      "mean_final_distance": 5.357607519279786,
+      "median_final_distance": 5.236189818262277,
+      "failure_mean_final_distance": 6.926398344517976,
+      "failure_median_final_distance": 6.573972013606119,
+      "n_failures": 79
+    },
+    "lambda0_control": {
+      "successes": 48,
+      "success_rate": 0.375,
+      "mean_final_distance": 5.404081289402769,
+      "median_final_distance": 5.0982108820105285,
+      "failure_mean_final_distance": 6.854087046556718,
+      "failure_median_final_distance": 6.8342812608384715,
+      "n_failures": 80
+    }
+  },
+  "diagnostic": {
+    "note": "S21.1 diagnostic, reporting only, no bar. The chosen candidate's cross-member disagreement (px) for the lam = 1.0 planner, split by the episode's outcome; lam = 0's chosen disagreement alongside for context.",
+    "lambda1_chosen_disagreement": {
+      "mean_in_successes": 2.01165887055823,
+      "mean_in_failures": 2.0026251414645584,
+      "mean_overall": 2.0060833658832298,
+      "n_successes": 49,
+      "n_failures": 79
+    },
+    "lambda0_chosen_disagreement": {
+      "mean_in_successes": 2.392604961898783,
+      "mean_in_failures": 2.4034156251146177
+    }
+  },
+  "free_episodes": {
+    "n_free_episodes": 8,
+    "planners": {
+      "member0": {
+        "successes_on_free": 3,
+        "spoiled": 5
+      },
+      "member1": {
+        "successes_on_free": 5,
+        "spoiled": 3
+      },
+      "member2": {
+        "successes_on_free": 2,
+        "spoiled": 6
+      },
+      "ensemble_lambda0": {
+        "successes_on_free": 3,
+        "spoiled": 5
+      },
+      "ensemble_lambda1": {
+        "successes_on_free": 2,
+        "spoiled": 6
+      }
+    }
+  },
+  "committee_records": [
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.607103830887948,
+          "chosen_index": 93,
+          "chosen_disagreement": 3.7547265473255864,
+          "chosen_mean_distance": 4.818569766507107
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 11.32584961890573,
+          "chosen_index": 182,
+          "chosen_disagreement": 6.180614440996758,
+          "chosen_mean_distance": 9.216428726846637
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.049972052282447,
+          "chosen_index": 102,
+          "chosen_disagreement": 5.233626764529052,
+          "chosen_mean_distance": 6.503894410033346
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.967312339636479,
+          "chosen_index": 74,
+          "chosen_disagreement": 1.349077499516077,
+          "chosen_mean_distance": 2.264259435783052
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.967312339636479,
+          "chosen_index": 74,
+          "chosen_disagreement": 1.349077499516077,
+          "chosen_mean_distance": 2.264259435783052
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 6.575720422575432,
+          "chosen_index": 241,
+          "chosen_disagreement": 2.6043866225260146,
+          "chosen_mean_distance": 2.639232203558256
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.274601534102389,
+          "chosen_index": 128,
+          "chosen_disagreement": 2.7021494369945893,
+          "chosen_mean_distance": 4.167898016848042
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.1603067801461324,
+          "chosen_index": 88,
+          "chosen_disagreement": 3.9364200917183796,
+          "chosen_mean_distance": 3.74627101248485
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.768611387022106,
+          "chosen_index": 202,
+          "chosen_disagreement": 1.9614754189842083,
+          "chosen_mean_distance": 2.4641177501441494
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.768611387022106,
+          "chosen_index": 202,
+          "chosen_disagreement": 1.9614754189842083,
+          "chosen_mean_distance": 2.4641177501441494
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 7.206516877461237,
+          "chosen_index": 116,
+          "chosen_disagreement": 3.0501591879832604,
+          "chosen_mean_distance": 3.5348837027139353
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.0691313257531236,
+          "chosen_index": 133,
+          "chosen_disagreement": 5.2491377159955395,
+          "chosen_mean_distance": 4.607456553796184
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.0662434659239186,
+          "chosen_index": 31,
+          "chosen_disagreement": 1.8321585572416044,
+          "chosen_mean_distance": 2.4783900586679493
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.6026570337169885,
+          "chosen_index": 61,
+          "chosen_disagreement": 2.350374983039091,
+          "chosen_mean_distance": 2.3821075149059205
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.0662434659239186,
+          "chosen_index": 31,
+          "chosen_disagreement": 1.8321585572416044,
+          "chosen_mean_distance": 2.4783900586679493
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 10.927686675407148,
+          "chosen_index": 94,
+          "chosen_disagreement": 4.454058030928713,
+          "chosen_mean_distance": 6.285285704022734
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.385334871058366,
+          "chosen_index": 99,
+          "chosen_disagreement": 4.4774238713979075,
+          "chosen_mean_distance": 3.770396486707558
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.739723813071252,
+          "chosen_index": 25,
+          "chosen_disagreement": 2.6109527014245133,
+          "chosen_mean_distance": 3.736870899802827
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.739723813071252,
+          "chosen_index": 25,
+          "chosen_disagreement": 2.6109527014245133,
+          "chosen_mean_distance": 3.736870899802827
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 11.76747202377012,
+          "chosen_index": 75,
+          "chosen_disagreement": 1.590076139221514,
+          "chosen_mean_distance": 4.02062379145
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 11.29166628569748,
+          "chosen_index": 74,
+          "chosen_disagreement": 4.8646707294142075,
+          "chosen_mean_distance": 4.957443322395857
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 11.840288457830288,
+          "chosen_index": 2,
+          "chosen_disagreement": 5.553428909351805,
+          "chosen_mean_distance": 6.181072765191421
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 10.849019591807915,
+          "chosen_index": 84,
+          "chosen_disagreement": 6.785816283534803,
+          "chosen_mean_distance": 6.789956210155219
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 8.877161173132535,
+          "chosen_index": 145,
+          "chosen_disagreement": 3.716410372808546,
+          "chosen_mean_distance": 3.434316480895069
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.877161173132535,
+          "chosen_index": 145,
+          "chosen_disagreement": 3.716410372808546,
+          "chosen_mean_distance": 3.434316480895069
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.5943168463108783,
+          "chosen_index": 188,
+          "chosen_disagreement": 3.2808810524759595,
+          "chosen_mean_distance": 4.281923433523686
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.970158473304288,
+          "chosen_index": 204,
+          "chosen_disagreement": 2.0566096775120872,
+          "chosen_mean_distance": 1.9004994231195662
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 11.210151079117875,
+          "chosen_index": 18,
+          "chosen_disagreement": 5.400699353651549,
+          "chosen_mean_distance": 6.758962522834108
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.970158473304288,
+          "chosen_index": 204,
+          "chosen_disagreement": 2.0566096775120872,
+          "chosen_mean_distance": 1.9004994231195662
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.970158473304288,
+          "chosen_index": 204,
+          "chosen_disagreement": 2.0566096775120872,
+          "chosen_mean_distance": 1.9004994231195662
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.75694649882524,
+          "chosen_index": 164,
+          "chosen_disagreement": 3.2201450322291256,
+          "chosen_mean_distance": 5.065634515195858
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 1.55397608932656,
+          "chosen_index": 80,
+          "chosen_disagreement": 5.779444939150492,
+          "chosen_mean_distance": 6.238975820607259
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.15286932949629,
+          "chosen_index": 34,
+          "chosen_disagreement": 3.8816327669951756,
+          "chosen_mean_distance": 6.61088677418039
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.460557227618087,
+          "chosen_index": 65,
+          "chosen_disagreement": 4.04584624930284,
+          "chosen_mean_distance": 3.9147586377466386
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.360840999917118,
+          "chosen_index": 49,
+          "chosen_disagreement": 0.8825131683409847,
+          "chosen_mean_distance": 5.906306216336593
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.1622652718230464,
+          "chosen_index": 88,
+          "chosen_disagreement": 4.893849638523417,
+          "chosen_mean_distance": 6.0782960650610915
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.9689379000968845,
+          "chosen_index": 140,
+          "chosen_disagreement": 2.7275630678833918,
+          "chosen_mean_distance": 3.490507933762384
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 14.993687005370933,
+          "chosen_index": 71,
+          "chosen_disagreement": 6.450078731659638,
+          "chosen_mean_distance": 9.118627083410678
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.886652714290676,
+          "chosen_index": 75,
+          "chosen_disagreement": 2.3525724556493053,
+          "chosen_mean_distance": 2.829878521228324
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.886652714290676,
+          "chosen_index": 75,
+          "chosen_disagreement": 2.3525724556493053,
+          "chosen_mean_distance": 2.829878521228324
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 6.868260220964665,
+          "chosen_index": 10,
+          "chosen_disagreement": 5.595875901162456,
+          "chosen_mean_distance": 4.998841811193737
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 12.694611866036762,
+          "chosen_index": 87,
+          "chosen_disagreement": 5.453690924629643,
+          "chosen_mean_distance": 7.0629873710201165
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.128162525026683,
+          "chosen_index": 82,
+          "chosen_disagreement": 4.019107688948537,
+          "chosen_mean_distance": 5.076876159771716
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.595327772286043,
+          "chosen_index": 149,
+          "chosen_disagreement": 3.435256301936897,
+          "chosen_mean_distance": 3.5563901190021716
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.595327772286043,
+          "chosen_index": 149,
+          "chosen_disagreement": 3.435256301936897,
+          "chosen_mean_distance": 3.5563901190021716
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 9.544606236906244,
+          "chosen_index": 112,
+          "chosen_disagreement": 1.9243799687063385,
+          "chosen_mean_distance": 3.2892706662714306
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 8.548396468343851,
+          "chosen_index": 235,
+          "chosen_disagreement": 4.639556658986694,
+          "chosen_mean_distance": 3.9927638699150223
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 12.294015607604102,
+          "chosen_index": 38,
+          "chosen_disagreement": 6.152342050945358,
+          "chosen_mean_distance": 8.762567834414044
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 11.021568399397903,
+          "chosen_index": 77,
+          "chosen_disagreement": 1.2119781827015237,
+          "chosen_mean_distance": 2.1965357490278863
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 11.021568399397903,
+          "chosen_index": 77,
+          "chosen_disagreement": 1.2119781827015237,
+          "chosen_mean_distance": 2.1965357490278863
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.425872165013215,
+          "chosen_index": 131,
+          "chosen_disagreement": 3.114688179991378,
+          "chosen_mean_distance": 3.643132296990513
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.428132479808527,
+          "chosen_index": 21,
+          "chosen_disagreement": 3.050948027062137,
+          "chosen_mean_distance": 3.8902814264460113
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.345605004535951,
+          "chosen_index": 200,
+          "chosen_disagreement": 5.393599512377071,
+          "chosen_mean_distance": 6.179397965597546
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.425872165013215,
+          "chosen_index": 131,
+          "chosen_disagreement": 3.114688179991378,
+          "chosen_mean_distance": 3.643132296990513
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.425872165013215,
+          "chosen_index": 131,
+          "chosen_disagreement": 3.114688179991378,
+          "chosen_mean_distance": 3.643132296990513
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 11.627893298281228,
+          "chosen_index": 106,
+          "chosen_disagreement": 5.362598798887487,
+          "chosen_mean_distance": 4.669679918332965
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.496720852901248,
+          "chosen_index": 126,
+          "chosen_disagreement": 6.1220625165030205,
+          "chosen_mean_distance": 5.837463002157129
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 12.830611937654632,
+          "chosen_index": 216,
+          "chosen_disagreement": 6.045953624785847,
+          "chosen_mean_distance": 9.210526701294249
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.991612337710605,
+          "chosen_index": 128,
+          "chosen_disagreement": 3.0054926348304014,
+          "chosen_mean_distance": 3.4582292166945163
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.991612337710605,
+          "chosen_index": 128,
+          "chosen_disagreement": 3.0054926348304014,
+          "chosen_mean_distance": 3.4582292166945163
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 1.637771222251918,
+          "chosen_index": 84,
+          "chosen_disagreement": 6.545065987703012,
+          "chosen_mean_distance": 8.454987226536929
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.984640913463553,
+          "chosen_index": 125,
+          "chosen_disagreement": 3.640800925495789,
+          "chosen_mean_distance": 3.165500331951024
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.332434577338346,
+          "chosen_index": 90,
+          "chosen_disagreement": 5.527569174749263,
+          "chosen_mean_distance": 4.861729174233482
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 8.936036922485272,
+          "chosen_index": 213,
+          "chosen_disagreement": 2.538774161685267,
+          "chosen_mean_distance": 2.114898767368924
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.936036922485272,
+          "chosen_index": 213,
+          "chosen_disagreement": 2.538774161685267,
+          "chosen_mean_distance": 2.114898767368924
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 4.112078426865806,
+          "chosen_index": 139,
+          "chosen_disagreement": 2.545960119358584,
+          "chosen_mean_distance": 2.4854219234977815
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.404943272863328,
+          "chosen_index": 190,
+          "chosen_disagreement": 3.8521944884399293,
+          "chosen_mean_distance": 4.641067648701918
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.2603681872586296,
+          "chosen_index": 16,
+          "chosen_disagreement": 7.031158959760408,
+          "chosen_mean_distance": 7.269015638764517
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.112078426865806,
+          "chosen_index": 139,
+          "chosen_disagreement": 2.545960119358584,
+          "chosen_mean_distance": 2.4854219234977815
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.112078426865806,
+          "chosen_index": 139,
+          "chosen_disagreement": 2.545960119358584,
+          "chosen_mean_distance": 2.4854219234977815
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.406004735472353,
+          "chosen_index": 192,
+          "chosen_disagreement": 4.56942786213178,
+          "chosen_mean_distance": 5.872191417696404
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.589466579360275,
+          "chosen_index": 222,
+          "chosen_disagreement": 4.945619704669383,
+          "chosen_mean_distance": 6.551553491396878
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.25464761538754,
+          "chosen_index": 120,
+          "chosen_disagreement": 11.463948829378035,
+          "chosen_mean_distance": 10.220753513058545
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 10.381345235585494,
+          "chosen_index": 55,
+          "chosen_disagreement": 2.785668240260686,
+          "chosen_mean_distance": 5.2679075004597795
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 10.381345235585494,
+          "chosen_index": 55,
+          "chosen_disagreement": 2.785668240260686,
+          "chosen_mean_distance": 5.2679075004597795
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.943763175492072,
+          "chosen_index": 88,
+          "chosen_disagreement": 9.42915539138931,
+          "chosen_mean_distance": 8.738185655746852
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 12.288836773957705,
+          "chosen_index": 192,
+          "chosen_disagreement": 6.209020800976318,
+          "chosen_mean_distance": 9.943711976376312
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.611286954927797,
+          "chosen_index": 238,
+          "chosen_disagreement": 6.08604526446208,
+          "chosen_mean_distance": 6.154742585034558
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.547964885980841,
+          "chosen_index": 110,
+          "chosen_disagreement": 3.012976496570513,
+          "chosen_mean_distance": 4.018121958790447
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 0.8849904182099239,
+          "chosen_index": 74,
+          "chosen_disagreement": 2.174743162048367,
+          "chosen_mean_distance": 4.168364449150567
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.048772726648478,
+          "chosen_index": 178,
+          "chosen_disagreement": 1.1520380467552174,
+          "chosen_mean_distance": 1.6935206749267504
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.736912845916647,
+          "chosen_index": 25,
+          "chosen_disagreement": 3.615986275715611,
+          "chosen_mean_distance": 5.389707924284045
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.169106427815903,
+          "chosen_index": 109,
+          "chosen_disagreement": 7.53525915404827,
+          "chosen_mean_distance": 6.453493958168219
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.127255598525167,
+          "chosen_index": 26,
+          "chosen_disagreement": 1.2373111836570183,
+          "chosen_mean_distance": 1.3742447559503468
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.127255598525167,
+          "chosen_index": 26,
+          "chosen_disagreement": 1.2373111836570183,
+          "chosen_mean_distance": 1.3742447559503468
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.2787245384773875,
+          "chosen_index": 74,
+          "chosen_disagreement": 1.5460080215116372,
+          "chosen_mean_distance": 1.3209768375649746
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 2.5482177055574255,
+          "chosen_index": 231,
+          "chosen_disagreement": 4.623340267568026,
+          "chosen_mean_distance": 6.636601093041702
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.7982560981244284,
+          "chosen_index": 60,
+          "chosen_disagreement": 1.8737234050310314,
+          "chosen_mean_distance": 2.254242364565767
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.2787245384773875,
+          "chosen_index": 74,
+          "chosen_disagreement": 1.5460080215116372,
+          "chosen_mean_distance": 1.3209768375649746
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.2787245384773875,
+          "chosen_index": 74,
+          "chosen_disagreement": 1.5460080215116372,
+          "chosen_mean_distance": 1.3209768375649746
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 19.42613681324341,
+          "chosen_index": 200,
+          "chosen_disagreement": 9.077169308157764,
+          "chosen_mean_distance": 12.503600242411578
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 10.042688172231758,
+          "chosen_index": 120,
+          "chosen_disagreement": 1.8936740034105104,
+          "chosen_mean_distance": 2.0742438518358246
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.764405060345073,
+          "chosen_index": 243,
+          "chosen_disagreement": 3.7325467947056787,
+          "chosen_mean_distance": 4.133046098109784
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 10.042688172231758,
+          "chosen_index": 120,
+          "chosen_disagreement": 1.8936740034105104,
+          "chosen_mean_distance": 2.0742438518358246
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 1.1526104574377944,
+          "chosen_index": 62,
+          "chosen_disagreement": 1.0954681391773204,
+          "chosen_mean_distance": 2.6214366139811687
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.828751250443416,
+          "chosen_index": 200,
+          "chosen_disagreement": 6.432237927282996,
+          "chosen_mean_distance": 7.546049179615305
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 4.590202851904503,
+          "chosen_index": 193,
+          "chosen_disagreement": 3.094810436328011,
+          "chosen_mean_distance": 2.767701679464521
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.2446759422975284,
+          "chosen_index": 141,
+          "chosen_disagreement": 3.774888162373534,
+          "chosen_mean_distance": 4.2146292872247155
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.025208553957264,
+          "chosen_index": 98,
+          "chosen_disagreement": 2.4620603712040188,
+          "chosen_mean_distance": 2.7546262535464003
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.025208553957264,
+          "chosen_index": 98,
+          "chosen_disagreement": 2.4620603712040188,
+          "chosen_mean_distance": 2.7546262535464003
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.963366286687224,
+          "chosen_index": 123,
+          "chosen_disagreement": 7.5313991405768475,
+          "chosen_mean_distance": 9.99096719087733
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.775199021949965,
+          "chosen_index": 59,
+          "chosen_disagreement": 1.4792910021637529,
+          "chosen_mean_distance": 3.1311770030132196
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.613391472279511,
+          "chosen_index": 157,
+          "chosen_disagreement": 3.452247790022185,
+          "chosen_mean_distance": 4.560163121326814
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.775199021949965,
+          "chosen_index": 59,
+          "chosen_disagreement": 1.4792910021637529,
+          "chosen_mean_distance": 3.1311770030132196
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.775199021949965,
+          "chosen_index": 59,
+          "chosen_disagreement": 1.4792910021637529,
+          "chosen_mean_distance": 3.1311770030132196
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.6794873242286084,
+          "chosen_index": 185,
+          "chosen_disagreement": 6.538254824523037,
+          "chosen_mean_distance": 5.586142122135296
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.09617657541131,
+          "chosen_index": 67,
+          "chosen_disagreement": 1.7791327601342068,
+          "chosen_mean_distance": 3.687531749799973
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.357444153805727,
+          "chosen_index": 195,
+          "chosen_disagreement": 3.1945479272879083,
+          "chosen_mean_distance": 4.148024585172231
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 1.7377671942012998,
+          "chosen_index": 37,
+          "chosen_disagreement": 2.4729875068004334,
+          "chosen_mean_distance": 2.710013923858724
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.28137096076091,
+          "chosen_index": 225,
+          "chosen_disagreement": 1.1793198174793722,
+          "chosen_mean_distance": 3.1712785030770836
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.131805640097062,
+          "chosen_index": 242,
+          "chosen_disagreement": 4.822943092496893,
+          "chosen_mean_distance": 4.204754885847518
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 14.108461727331873,
+          "chosen_index": 255,
+          "chosen_disagreement": 8.219150289744965,
+          "chosen_mean_distance": 9.90861898879023
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.131805640097062,
+          "chosen_index": 242,
+          "chosen_disagreement": 4.822943092496893,
+          "chosen_mean_distance": 4.204754885847518
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.9510922596957805,
+          "chosen_index": 253,
+          "chosen_disagreement": 2.8884784974671565,
+          "chosen_mean_distance": 3.635430161487625
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.9510922596957805,
+          "chosen_index": 253,
+          "chosen_disagreement": 2.8884784974671565,
+          "chosen_mean_distance": 3.635430161487625
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.707055065958064,
+          "chosen_index": 62,
+          "chosen_disagreement": 3.0489974063150633,
+          "chosen_mean_distance": 4.66939731449246
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.475618010132962,
+          "chosen_index": 82,
+          "chosen_disagreement": 8.812405639140446,
+          "chosen_mean_distance": 8.133351184962587
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.642426837204946,
+          "chosen_index": 144,
+          "chosen_disagreement": 6.526569687173661,
+          "chosen_mean_distance": 7.264847462143387
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.782968672752331,
+          "chosen_index": 231,
+          "chosen_disagreement": 4.525223960648791,
+          "chosen_mean_distance": 4.052814194332253
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.147736926631574,
+          "chosen_index": 97,
+          "chosen_disagreement": 2.074997723964191,
+          "chosen_mean_distance": 4.408755084540565
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.186796567038892,
+          "chosen_index": 238,
+          "chosen_disagreement": 6.239458325742533,
+          "chosen_mean_distance": 8.203602216193998
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.5339396438458976,
+          "chosen_index": 105,
+          "chosen_disagreement": 4.751508424277428,
+          "chosen_mean_distance": 6.113774670252449
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.957594693049003,
+          "chosen_index": 191,
+          "chosen_disagreement": 5.1230895946576815,
+          "chosen_mean_distance": 6.813938762616151
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.356996655818982,
+          "chosen_index": 241,
+          "chosen_disagreement": 1.839590435601072,
+          "chosen_mean_distance": 2.202177662928681
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.356996655818982,
+          "chosen_index": 241,
+          "chosen_disagreement": 1.839590435601072,
+          "chosen_mean_distance": 2.202177662928681
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 1.923474971872929,
+          "chosen_index": 119,
+          "chosen_disagreement": 3.941591711409181,
+          "chosen_mean_distance": 4.576075445429454
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.01333157728711,
+          "chosen_index": 237,
+          "chosen_disagreement": 5.947869633473583,
+          "chosen_mean_distance": 5.184749015555623
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.588037937324767,
+          "chosen_index": 154,
+          "chosen_disagreement": 5.8650727345029345,
+          "chosen_mean_distance": 5.998077960011614
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.777408003704498,
+          "chosen_index": 58,
+          "chosen_disagreement": 2.797456951539245,
+          "chosen_mean_distance": 4.214326563809636
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.777408003704498,
+          "chosen_index": 58,
+          "chosen_disagreement": 2.797456951539245,
+          "chosen_mean_distance": 4.214326563809636
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.422742722243083,
+          "chosen_index": 150,
+          "chosen_disagreement": 6.075415427792424,
+          "chosen_mean_distance": 7.156811187660691
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 18.926797670614032,
+          "chosen_index": 62,
+          "chosen_disagreement": 8.76696790444762,
+          "chosen_mean_distance": 13.021536037949621
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.505551401792274,
+          "chosen_index": 48,
+          "chosen_disagreement": 9.724539976493798,
+          "chosen_mean_distance": 9.631909774646067
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.191008675763644,
+          "chosen_index": 159,
+          "chosen_disagreement": 3.2905308256230406,
+          "chosen_mean_distance": 4.023504771910852
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.191008675763644,
+          "chosen_index": 159,
+          "chosen_disagreement": 3.2905308256230406,
+          "chosen_mean_distance": 4.023504771910852
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 10.022200321833413,
+          "chosen_index": 36,
+          "chosen_disagreement": 6.473212613992409,
+          "chosen_mean_distance": 6.929190955331474
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.594322453773458,
+          "chosen_index": 220,
+          "chosen_disagreement": 3.838471994618811,
+          "chosen_mean_distance": 4.027807657743459
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 10.924210552259709,
+          "chosen_index": 28,
+          "chosen_disagreement": 7.735338305033265,
+          "chosen_mean_distance": 7.459441812505898
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.086854790475745,
+          "chosen_index": 17,
+          "chosen_disagreement": 2.923840307163895,
+          "chosen_mean_distance": 3.0033576478639
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.086854790475745,
+          "chosen_index": 17,
+          "chosen_disagreement": 2.923840307163895,
+          "chosen_mean_distance": 3.0033576478639
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 4.256372847608458,
+          "chosen_index": 197,
+          "chosen_disagreement": 5.474712869306158,
+          "chosen_mean_distance": 5.977480131055677
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.820083526584195,
+          "chosen_index": 31,
+          "chosen_disagreement": 3.6920111727525815,
+          "chosen_mean_distance": 3.44625346858763
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 12.50389974437939,
+          "chosen_index": 242,
+          "chosen_disagreement": 5.632169155607414,
+          "chosen_mean_distance": 7.9992608882033105
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.24037253891193,
+          "chosen_index": 189,
+          "chosen_disagreement": 1.3372117912230974,
+          "chosen_mean_distance": 2.29024575820602
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.24037253891193,
+          "chosen_index": 189,
+          "chosen_disagreement": 1.3372117912230974,
+          "chosen_mean_distance": 2.29024575820602
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.742441995636316,
+          "chosen_index": 79,
+          "chosen_disagreement": 5.630322803999983,
+          "chosen_mean_distance": 4.884645654661758
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.105868843948319,
+          "chosen_index": 103,
+          "chosen_disagreement": 6.042591377388874,
+          "chosen_mean_distance": 7.599775862746476
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 12.877226815078782,
+          "chosen_index": 115,
+          "chosen_disagreement": 4.705949071930256,
+          "chosen_mean_distance": 6.637717451168086
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.713820368518681,
+          "chosen_index": 174,
+          "chosen_disagreement": 2.7119451651537867,
+          "chosen_mean_distance": 3.9474869247303572
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 4.713820368518681,
+          "chosen_index": 174,
+          "chosen_disagreement": 2.7119451651537867,
+          "chosen_mean_distance": 3.9474869247303572
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 16.90611532938881,
+          "chosen_index": 11,
+          "chosen_disagreement": 8.27142486908139,
+          "chosen_mean_distance": 10.47117942624154
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.680115975366102,
+          "chosen_index": 55,
+          "chosen_disagreement": 2.8319070755636098,
+          "chosen_mean_distance": 3.398235364017893
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.834803605225094,
+          "chosen_index": 6,
+          "chosen_disagreement": 9.249130023113157,
+          "chosen_mean_distance": 9.413621801955832
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.680115975366102,
+          "chosen_index": 55,
+          "chosen_disagreement": 2.8319070755636098,
+          "chosen_mean_distance": 3.398235364017893
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.680115975366102,
+          "chosen_index": 55,
+          "chosen_disagreement": 2.8319070755636098,
+          "chosen_mean_distance": 3.398235364017893
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 11.530007925523917,
+          "chosen_index": 178,
+          "chosen_disagreement": 6.498429706478629,
+          "chosen_mean_distance": 8.792799966988586
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 1.7224845290940005,
+          "chosen_index": 98,
+          "chosen_disagreement": 2.9960181409277107,
+          "chosen_mean_distance": 5.648869692173942
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.373783053943172,
+          "chosen_index": 234,
+          "chosen_disagreement": 4.852366434298787,
+          "chosen_mean_distance": 3.912543327545217
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.679287303794626,
+          "chosen_index": 137,
+          "chosen_disagreement": 1.5836497470865767,
+          "chosen_mean_distance": 3.5405792124186384
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.679287303794626,
+          "chosen_index": 137,
+          "chosen_disagreement": 1.5836497470865767,
+          "chosen_mean_distance": 3.5405792124186384
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.9466874363754862,
+          "chosen_index": 139,
+          "chosen_disagreement": 4.6777083594565125,
+          "chosen_mean_distance": 4.174229254211782
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.8117160951440665,
+          "chosen_index": 98,
+          "chosen_disagreement": 4.446627732579853,
+          "chosen_mean_distance": 6.325647538138149
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.758808296588556,
+          "chosen_index": 240,
+          "chosen_disagreement": 3.1856823132884355,
+          "chosen_mean_distance": 3.6426814552899134
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.531510682226067,
+          "chosen_index": 222,
+          "chosen_disagreement": 2.590055572173307,
+          "chosen_mean_distance": 3.1580354649926377
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.574124539611533,
+          "chosen_index": 122,
+          "chosen_disagreement": 1.3568074952060447,
+          "chosen_mean_distance": 3.7607568257203656
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 7.61251885118238,
+          "chosen_index": 159,
+          "chosen_disagreement": 3.3753278182060797,
+          "chosen_mean_distance": 3.0162170814829596
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.61251885118238,
+          "chosen_index": 159,
+          "chosen_disagreement": 3.3753278182060797,
+          "chosen_mean_distance": 3.0162170814829596
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.897039119032554,
+          "chosen_index": 2,
+          "chosen_disagreement": 8.33056989103125,
+          "chosen_mean_distance": 12.977662183285739
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.61251885118238,
+          "chosen_index": 159,
+          "chosen_disagreement": 3.3753278182060797,
+          "chosen_mean_distance": 3.0162170814829596
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.356598042843051,
+          "chosen_index": 57,
+          "chosen_disagreement": 2.1517651051881237,
+          "chosen_mean_distance": 3.613314228813788
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 7.606285211282885,
+          "chosen_index": 101,
+          "chosen_disagreement": 5.377521646173949,
+          "chosen_mean_distance": 5.6658735361829144
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.676206666680324,
+          "chosen_index": 94,
+          "chosen_disagreement": 2.9075685747333684,
+          "chosen_mean_distance": 4.382234579472882
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.395332027990694,
+          "chosen_index": 63,
+          "chosen_disagreement": 4.609966025680939,
+          "chosen_mean_distance": 4.0951708086703436
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.002496687267604,
+          "chosen_index": 154,
+          "chosen_disagreement": 1.3207555272271976,
+          "chosen_mean_distance": 3.455514566994996
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 4.002496687267604,
+          "chosen_index": 154,
+          "chosen_disagreement": 1.3207555272271976,
+          "chosen_mean_distance": 3.455514566994996
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 16.808712613744245,
+          "chosen_index": 207,
+          "chosen_disagreement": 6.598434117708236,
+          "chosen_mean_distance": 7.562755740700946
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.66912188100576,
+          "chosen_index": 213,
+          "chosen_disagreement": 4.765728102319583,
+          "chosen_mean_distance": 5.980585289291892
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.210507638116509,
+          "chosen_index": 4,
+          "chosen_disagreement": 3.5703355565525765,
+          "chosen_mean_distance": 4.743134231993879
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 9.441733414566672,
+          "chosen_index": 214,
+          "chosen_disagreement": 2.065025112985415,
+          "chosen_mean_distance": 3.570006998433754
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 9.441733414566672,
+          "chosen_index": 214,
+          "chosen_disagreement": 2.065025112985415,
+          "chosen_mean_distance": 3.570006998433754
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.768894678292965,
+          "chosen_index": 252,
+          "chosen_disagreement": 4.045678332206915,
+          "chosen_mean_distance": 3.7279900200076157
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 2.902002666338709,
+          "chosen_index": 59,
+          "chosen_disagreement": 3.095350342809517,
+          "chosen_mean_distance": 2.7250053041584628
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.701219758348074,
+          "chosen_index": 96,
+          "chosen_disagreement": 4.394788170691424,
+          "chosen_mean_distance": 6.008052685440098
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.902002666338709,
+          "chosen_index": 59,
+          "chosen_disagreement": 3.095350342809517,
+          "chosen_mean_distance": 2.7250053041584628
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.902002666338709,
+          "chosen_index": 59,
+          "chosen_disagreement": 3.095350342809517,
+          "chosen_mean_distance": 2.7250053041584628
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.098419696256803,
+          "chosen_index": 60,
+          "chosen_disagreement": 5.073402695674621,
+          "chosen_mean_distance": 6.288455245373058
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.648196866936314,
+          "chosen_index": 128,
+          "chosen_disagreement": 4.0575764490935775,
+          "chosen_mean_distance": 3.6272796000804974
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.399170560839325,
+          "chosen_index": 240,
+          "chosen_disagreement": 5.693850213515748,
+          "chosen_mean_distance": 5.093628040566057
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.0217116309264975,
+          "chosen_index": 72,
+          "chosen_disagreement": 2.0994538933277522,
+          "chosen_mean_distance": 1.8305335915457854
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.0217116309264975,
+          "chosen_index": 72,
+          "chosen_disagreement": 2.0994538933277522,
+          "chosen_mean_distance": 1.8305335915457854
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.017298144653004,
+          "chosen_index": 117,
+          "chosen_disagreement": 6.397222677867555,
+          "chosen_mean_distance": 7.197220044173602
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.7666291737799495,
+          "chosen_index": 38,
+          "chosen_disagreement": 5.6599823762333425,
+          "chosen_mean_distance": 7.2546475294550605
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.14541057918305,
+          "chosen_index": 93,
+          "chosen_disagreement": 5.352641352249344,
+          "chosen_mean_distance": 7.24185674854088
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.107884771272495,
+          "chosen_index": 135,
+          "chosen_disagreement": 3.198631754573225,
+          "chosen_mean_distance": 3.3585077321369443
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.621241046474943,
+          "chosen_index": 110,
+          "chosen_disagreement": 1.8861258035001152,
+          "chosen_mean_distance": 3.842451578604105
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.991821884304835,
+          "chosen_index": 62,
+          "chosen_disagreement": 4.340502146846705,
+          "chosen_mean_distance": 4.824629704879149
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.883558174224788,
+          "chosen_index": 212,
+          "chosen_disagreement": 2.3262917853325784,
+          "chosen_mean_distance": 3.069325382878018
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.108310817649708,
+          "chosen_index": 195,
+          "chosen_disagreement": 4.709665969825345,
+          "chosen_mean_distance": 5.750283800547815
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.883558174224788,
+          "chosen_index": 212,
+          "chosen_disagreement": 2.3262917853325784,
+          "chosen_mean_distance": 3.069325382878018
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.487246872024947,
+          "chosen_index": 4,
+          "chosen_disagreement": 1.9295925178117137,
+          "chosen_mean_distance": 3.212307484318061
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.3431870397276335,
+          "chosen_index": 79,
+          "chosen_disagreement": 5.710335186007409,
+          "chosen_mean_distance": 5.883998897357081
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.4638860218268106,
+          "chosen_index": 239,
+          "chosen_disagreement": 1.1002499639298193,
+          "chosen_mean_distance": 1.5668618411983024
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.673858552806184,
+          "chosen_index": 92,
+          "chosen_disagreement": 2.7778312715374773,
+          "chosen_mean_distance": 4.219869216633854
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.4638860218268106,
+          "chosen_index": 239,
+          "chosen_disagreement": 1.1002499639298193,
+          "chosen_mean_distance": 1.5668618411983024
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.4638860218268106,
+          "chosen_index": 239,
+          "chosen_disagreement": 1.1002499639298193,
+          "chosen_mean_distance": 1.5668618411983024
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.751567229722962,
+          "chosen_index": 42,
+          "chosen_disagreement": 4.319596371228262,
+          "chosen_mean_distance": 3.7446419226249783
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.751567229722962,
+          "chosen_index": 42,
+          "chosen_disagreement": 4.319596371228262,
+          "chosen_mean_distance": 3.7446419226249783
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.591104984600989,
+          "chosen_index": 137,
+          "chosen_disagreement": 5.195066366783506,
+          "chosen_mean_distance": 4.389259223974579
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.763549221041559,
+          "chosen_index": 81,
+          "chosen_disagreement": 2.6146608428402422,
+          "chosen_mean_distance": 3.4377826784488685
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 4.763549221041559,
+          "chosen_index": 81,
+          "chosen_disagreement": 2.6146608428402422,
+          "chosen_mean_distance": 3.4377826784488685
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 13.562196763413715,
+          "chosen_index": 237,
+          "chosen_disagreement": 4.653224511932317,
+          "chosen_mean_distance": 5.700239240576937
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.714595695659603,
+          "chosen_index": 213,
+          "chosen_disagreement": 4.659412269977612,
+          "chosen_mean_distance": 4.406935750708001
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.863773756511561,
+          "chosen_index": 233,
+          "chosen_disagreement": 4.1850687701858655,
+          "chosen_mean_distance": 4.611942695709334
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 11.855425390310401,
+          "chosen_index": 88,
+          "chosen_disagreement": 2.916558153269906,
+          "chosen_mean_distance": 2.9551555691404556
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 11.855425390310401,
+          "chosen_index": 88,
+          "chosen_disagreement": 2.916558153269906,
+          "chosen_mean_distance": 2.9551555691404556
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 14.563788968065875,
+          "chosen_index": 94,
+          "chosen_disagreement": 9.227756427607767,
+          "chosen_mean_distance": 13.403182153939383
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.6483830002649054,
+          "chosen_index": 60,
+          "chosen_disagreement": 2.777822145033055,
+          "chosen_mean_distance": 2.374002679200094
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.4843774647108114,
+          "chosen_index": 220,
+          "chosen_disagreement": 3.685427128451153,
+          "chosen_mean_distance": 3.1270842888959556
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 9.165381840811898,
+          "chosen_index": 156,
+          "chosen_disagreement": 0.7485318878062641,
+          "chosen_mean_distance": 1.4823463641911665
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 9.165381840811898,
+          "chosen_index": 156,
+          "chosen_disagreement": 0.7485318878062641,
+          "chosen_mean_distance": 1.4823463641911665
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 9.556225799138033,
+          "chosen_index": 95,
+          "chosen_disagreement": 8.71581495630585,
+          "chosen_mean_distance": 10.77252716681062
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 2.40773006801855,
+          "chosen_index": 42,
+          "chosen_disagreement": 3.615297763639507,
+          "chosen_mean_distance": 6.048828112694731
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 14.688735118306269,
+          "chosen_index": 243,
+          "chosen_disagreement": 7.5846104926891,
+          "chosen_mean_distance": 9.592074776834929
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.734927157414145,
+          "chosen_index": 170,
+          "chosen_disagreement": 2.19068599619462,
+          "chosen_mean_distance": 4.209363576101941
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.734927157414145,
+          "chosen_index": 170,
+          "chosen_disagreement": 2.19068599619462,
+          "chosen_mean_distance": 4.209363576101941
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.6419032146366996,
+          "chosen_index": 221,
+          "chosen_disagreement": 4.692596753561396,
+          "chosen_mean_distance": 4.315251746553812
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.645022235353131,
+          "chosen_index": 243,
+          "chosen_disagreement": 1.2714628222807862,
+          "chosen_mean_distance": 2.5962702628242664
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.093945574381769,
+          "chosen_index": 31,
+          "chosen_disagreement": 5.972003682675161,
+          "chosen_mean_distance": 8.152633611497839
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.645022235353131,
+          "chosen_index": 243,
+          "chosen_disagreement": 1.2714628222807862,
+          "chosen_mean_distance": 2.5962702628242664
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.645022235353131,
+          "chosen_index": 243,
+          "chosen_disagreement": 1.2714628222807862,
+          "chosen_mean_distance": 2.5962702628242664
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 20.14820786337276,
+          "chosen_index": 55,
+          "chosen_disagreement": 9.061706762432664,
+          "chosen_mean_distance": 12.040158896355456
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.9415462509797288,
+          "chosen_index": 97,
+          "chosen_disagreement": 3.949833017143346,
+          "chosen_mean_distance": 3.5584395443458448
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.607890626100384,
+          "chosen_index": 176,
+          "chosen_disagreement": 3.0076438384874202,
+          "chosen_mean_distance": 4.383441295331754
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.5228301457066777,
+          "chosen_index": 32,
+          "chosen_disagreement": 2.6568402497780395,
+          "chosen_mean_distance": 3.237850543461656
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.5228301457066777,
+          "chosen_index": 32,
+          "chosen_disagreement": 2.6568402497780395,
+          "chosen_mean_distance": 3.237850543461656
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.058510722772344,
+          "chosen_index": 170,
+          "chosen_disagreement": 1.8804550565979468,
+          "chosen_mean_distance": 2.014377694298151
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 4.058510722772344,
+          "chosen_index": 170,
+          "chosen_disagreement": 1.8804550565979468,
+          "chosen_mean_distance": 2.014377694298151
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 11.010254388632973,
+          "chosen_index": 48,
+          "chosen_disagreement": 5.438387580593959,
+          "chosen_mean_distance": 6.068405163445713
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.058510722772344,
+          "chosen_index": 170,
+          "chosen_disagreement": 1.8804550565979468,
+          "chosen_mean_distance": 2.014377694298151
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 4.058510722772344,
+          "chosen_index": 170,
+          "chosen_disagreement": 1.8804550565979468,
+          "chosen_mean_distance": 2.014377694298151
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 19.890542049713567,
+          "chosen_index": 208,
+          "chosen_disagreement": 8.427212852909877,
+          "chosen_mean_distance": 11.885124707114707
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.8221276590392055,
+          "chosen_index": 195,
+          "chosen_disagreement": 4.415198019889844,
+          "chosen_mean_distance": 3.693385017972575
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 1.087976651429418,
+          "chosen_index": 106,
+          "chosen_disagreement": 5.201618028867062,
+          "chosen_mean_distance": 5.9215847517801095
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.177861300357995,
+          "chosen_index": 14,
+          "chosen_disagreement": 2.433388553046668,
+          "chosen_mean_distance": 2.7324483274568223
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 9.293648986660699,
+          "chosen_index": 207,
+          "chosen_disagreement": 2.2052601268498893,
+          "chosen_mean_distance": 2.7742125513961873
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.980055961279834,
+          "chosen_index": 193,
+          "chosen_disagreement": 5.532304327866301,
+          "chosen_mean_distance": 6.043000421926206
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 19.770662766136347,
+          "chosen_index": 251,
+          "chosen_disagreement": 4.972194195417591,
+          "chosen_mean_distance": 4.388273890556674
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.024546638634602,
+          "chosen_index": 93,
+          "chosen_disagreement": 6.389048023843503,
+          "chosen_mean_distance": 7.145628229082888
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 1.2777822850852518,
+          "chosen_index": 34,
+          "chosen_disagreement": 4.133855981805543,
+          "chosen_mean_distance": 3.789206982495772
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 0.5434639374385918,
+          "chosen_index": 237,
+          "chosen_disagreement": 2.0890227077434975,
+          "chosen_mean_distance": 5.586671240993397
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 13.936517392342834,
+          "chosen_index": 15,
+          "chosen_disagreement": 4.530922044805551,
+          "chosen_mean_distance": 7.253714911403233
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.575405314911262,
+          "chosen_index": 4,
+          "chosen_disagreement": 4.6169508727103095,
+          "chosen_mean_distance": 4.248032468772368
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.059563382475318,
+          "chosen_index": 159,
+          "chosen_disagreement": 6.536180534443895,
+          "chosen_mean_distance": 6.2467460859212105
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.290219106730443,
+          "chosen_index": 64,
+          "chosen_disagreement": 1.1771347638130947,
+          "chosen_mean_distance": 3.07461362643951
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.290219106730443,
+          "chosen_index": 64,
+          "chosen_disagreement": 1.1771347638130947,
+          "chosen_mean_distance": 3.07461362643951
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.9019782980558047,
+          "chosen_index": 25,
+          "chosen_disagreement": 6.166048275977137,
+          "chosen_mean_distance": 5.125252826704321
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.049728277117056,
+          "chosen_index": 180,
+          "chosen_disagreement": 3.5298243137409733,
+          "chosen_mean_distance": 4.6710232956303255
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.503850605698447,
+          "chosen_index": 186,
+          "chosen_disagreement": 4.5789681735566035,
+          "chosen_mean_distance": 3.7213882179361497
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.503850605698447,
+          "chosen_index": 186,
+          "chosen_disagreement": 4.5789681735566035,
+          "chosen_mean_distance": 3.7213882179361497
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.049728277117056,
+          "chosen_index": 180,
+          "chosen_disagreement": 3.5298243137409733,
+          "chosen_mean_distance": 4.6710232956303255
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 6.070958416052353,
+          "chosen_index": 53,
+          "chosen_disagreement": 3.8130361233985712,
+          "chosen_mean_distance": 4.943631754234888
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.147650811706987,
+          "chosen_index": 14,
+          "chosen_disagreement": 5.478476717858154,
+          "chosen_mean_distance": 4.958506414892802
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.30140493736148,
+          "chosen_index": 37,
+          "chosen_disagreement": 2.127246743457026,
+          "chosen_mean_distance": 2.1611387730727367
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.30140493736148,
+          "chosen_index": 37,
+          "chosen_disagreement": 2.127246743457026,
+          "chosen_mean_distance": 2.1611387730727367
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.30140493736148,
+          "chosen_index": 37,
+          "chosen_disagreement": 2.127246743457026,
+          "chosen_mean_distance": 2.1611387730727367
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 7.47361447953387,
+          "chosen_index": 161,
+          "chosen_disagreement": 3.0989394666382104,
+          "chosen_mean_distance": 4.026778901714221
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.432960248296358,
+          "chosen_index": 46,
+          "chosen_disagreement": 3.358378279606407,
+          "chosen_mean_distance": 4.026288172209675
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.145440042001243,
+          "chosen_index": 109,
+          "chosen_disagreement": 3.9125781874626373,
+          "chosen_mean_distance": 4.404436170726926
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.379853704201964,
+          "chosen_index": 45,
+          "chosen_disagreement": 2.4306835956201227,
+          "chosen_mean_distance": 3.0632271637600534
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.379853704201964,
+          "chosen_index": 45,
+          "chosen_disagreement": 2.4306835956201227,
+          "chosen_mean_distance": 3.0632271637600534
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.57717001394688,
+          "chosen_index": 56,
+          "chosen_disagreement": 5.491911836792151,
+          "chosen_mean_distance": 7.587526553680193
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 1.6337915296305003,
+          "chosen_index": 9,
+          "chosen_disagreement": 4.078287455092646,
+          "chosen_mean_distance": 3.525149671189139
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.30710369638261,
+          "chosen_index": 97,
+          "chosen_disagreement": 5.860894939595487,
+          "chosen_mean_distance": 6.751307247245646
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 9.77237134794156,
+          "chosen_index": 216,
+          "chosen_disagreement": 2.502810902102528,
+          "chosen_mean_distance": 3.3153793531286055
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 9.77237134794156,
+          "chosen_index": 216,
+          "chosen_disagreement": 2.502810902102528,
+          "chosen_mean_distance": 3.3153793531286055
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 19.459861446288567,
+          "chosen_index": 133,
+          "chosen_disagreement": 4.99006389478168,
+          "chosen_mean_distance": 7.177197744902951
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.6820210482599816,
+          "chosen_index": 233,
+          "chosen_disagreement": 6.3248142601592585,
+          "chosen_mean_distance": 7.691673743312717
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 13.164844534724468,
+          "chosen_index": 2,
+          "chosen_disagreement": 4.5909661777837565,
+          "chosen_mean_distance": 6.573669744375226
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.402539795922995,
+          "chosen_index": 206,
+          "chosen_disagreement": 2.224703653948781,
+          "chosen_mean_distance": 2.108453480133232
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.402539795922995,
+          "chosen_index": 206,
+          "chosen_disagreement": 2.224703653948781,
+          "chosen_mean_distance": 2.108453480133232
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 21.17811712646963,
+          "chosen_index": 145,
+          "chosen_disagreement": 7.319622481536362,
+          "chosen_mean_distance": 7.380028869681316
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.573564499286613,
+          "chosen_index": 252,
+          "chosen_disagreement": 5.748877475129397,
+          "chosen_mean_distance": 5.176229986501149
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.819353988691255,
+          "chosen_index": 206,
+          "chosen_disagreement": 3.784164527053969,
+          "chosen_mean_distance": 4.794342304800281
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.761236924074917,
+          "chosen_index": 58,
+          "chosen_disagreement": 3.261150843488495,
+          "chosen_mean_distance": 2.882771340380786
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.761236924074917,
+          "chosen_index": 58,
+          "chosen_disagreement": 3.261150843488495,
+          "chosen_mean_distance": 2.882771340380786
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 19.987214238577852,
+          "chosen_index": 9,
+          "chosen_disagreement": 8.891301719962692,
+          "chosen_mean_distance": 11.9996368541276
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.867485033064139,
+          "chosen_index": 175,
+          "chosen_disagreement": 2.965993186752118,
+          "chosen_mean_distance": 3.7398973599905916
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.030227079990511,
+          "chosen_index": 238,
+          "chosen_disagreement": 3.2491667466736325,
+          "chosen_mean_distance": 3.893033472047008
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.108394491487688,
+          "chosen_index": 215,
+          "chosen_disagreement": 1.7205396270662054,
+          "chosen_mean_distance": 1.771078631012126
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.108394491487688,
+          "chosen_index": 215,
+          "chosen_disagreement": 1.7205396270662054,
+          "chosen_mean_distance": 1.771078631012126
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.555932283980966,
+          "chosen_index": 138,
+          "chosen_disagreement": 3.2261829028466003,
+          "chosen_mean_distance": 3.4576101790965006
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 2.691418938232653,
+          "chosen_index": 108,
+          "chosen_disagreement": 3.2865567410973933,
+          "chosen_mean_distance": 3.1711370542230104
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.210737874206487,
+          "chosen_index": 91,
+          "chosen_disagreement": 2.137962858459956,
+          "chosen_mean_distance": 1.8689994659248574
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 8.210737874206487,
+          "chosen_index": 91,
+          "chosen_disagreement": 2.137962858459956,
+          "chosen_mean_distance": 1.8689994659248574
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.210737874206487,
+          "chosen_index": 91,
+          "chosen_disagreement": 2.137962858459956,
+          "chosen_mean_distance": 1.8689994659248574
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 11.673998320509813,
+          "chosen_index": 35,
+          "chosen_disagreement": 6.955800874709206,
+          "chosen_mean_distance": 8.156377475473976
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.464630368337492,
+          "chosen_index": 13,
+          "chosen_disagreement": 4.4432187158456,
+          "chosen_mean_distance": 3.913497472095338
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.4147920514552474,
+          "chosen_index": 127,
+          "chosen_disagreement": 2.341583355832663,
+          "chosen_mean_distance": 2.2549154191717067
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.6093933141673555,
+          "chosen_index": 187,
+          "chosen_disagreement": 1.46415287512874,
+          "chosen_mean_distance": 1.954910520716908
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.6093933141673555,
+          "chosen_index": 187,
+          "chosen_disagreement": 1.46415287512874,
+          "chosen_mean_distance": 1.954910520716908
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.682697337352609,
+          "chosen_index": 0,
+          "chosen_disagreement": 3.0840273668952696,
+          "chosen_mean_distance": 4.972104213275829
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 4.392093653323061,
+          "chosen_index": 184,
+          "chosen_disagreement": 7.369292093050346,
+          "chosen_mean_distance": 6.827986373699656
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 4.145348874020482,
+          "chosen_index": 223,
+          "chosen_disagreement": 2.9067774648496485,
+          "chosen_mean_distance": 2.4347265666337248
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 0.7923501140773206,
+          "chosen_index": 181,
+          "chosen_disagreement": 1.8199070121750336,
+          "chosen_mean_distance": 1.8505538409624955
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 0.9897082493019098,
+          "chosen_index": 242,
+          "chosen_disagreement": 1.4176793495821427,
+          "chosen_mean_distance": 2.020728388610351
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.1924610931275197,
+          "chosen_index": 88,
+          "chosen_disagreement": 3.187280638299115,
+          "chosen_mean_distance": 3.7399642351446105
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.721310261332965,
+          "chosen_index": 108,
+          "chosen_disagreement": 6.315806680233865,
+          "chosen_mean_distance": 8.637845167649184
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.2171284649582756,
+          "chosen_index": 92,
+          "chosen_disagreement": 2.7387576503919826,
+          "chosen_mean_distance": 2.4022331180251517
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.2171284649582756,
+          "chosen_index": 92,
+          "chosen_disagreement": 2.7387576503919826,
+          "chosen_mean_distance": 2.4022331180251517
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.2171284649582756,
+          "chosen_index": 92,
+          "chosen_disagreement": 2.7387576503919826,
+          "chosen_mean_distance": 2.4022331180251517
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 6.5229076323275175,
+          "chosen_index": 95,
+          "chosen_disagreement": 5.872886544100985,
+          "chosen_mean_distance": 8.979005905242063
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.12978131539472,
+          "chosen_index": 255,
+          "chosen_disagreement": 7.223370370634075,
+          "chosen_mean_distance": 9.933782546001696
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.12432640822616,
+          "chosen_index": 10,
+          "chosen_disagreement": 4.442879533436756,
+          "chosen_mean_distance": 5.400954156348107
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.960568299305689,
+          "chosen_index": 185,
+          "chosen_disagreement": 3.086757192720183,
+          "chosen_mean_distance": 4.076337394991325
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.960568299305689,
+          "chosen_index": 185,
+          "chosen_disagreement": 3.086757192720183,
+          "chosen_mean_distance": 4.076337394991325
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 1.8875609488980654,
+          "chosen_index": 13,
+          "chosen_disagreement": 6.197486042470954,
+          "chosen_mean_distance": 5.57125638580612
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.724980080053696,
+          "chosen_index": 86,
+          "chosen_disagreement": 9.421773965730058,
+          "chosen_mean_distance": 8.888273554309771
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.405283996590916,
+          "chosen_index": 195,
+          "chosen_disagreement": 4.9385039692219665,
+          "chosen_mean_distance": 5.426707891027857
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.707613736406043,
+          "chosen_index": 11,
+          "chosen_disagreement": 1.8924762135610436,
+          "chosen_mean_distance": 3.637916114194038
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.707613736406043,
+          "chosen_index": 11,
+          "chosen_disagreement": 1.8924762135610436,
+          "chosen_mean_distance": 3.637916114194038
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 1.4802258579521381,
+          "chosen_index": 90,
+          "chosen_disagreement": 2.977110507455851,
+          "chosen_mean_distance": 3.0873581793663205
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.717132149845125,
+          "chosen_index": 25,
+          "chosen_disagreement": 3.040285408073177,
+          "chosen_mean_distance": 3.549680030669169
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.1370457638420453,
+          "chosen_index": 196,
+          "chosen_disagreement": 2.9004193957090076,
+          "chosen_mean_distance": 2.4280070799481828
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.1370457638420453,
+          "chosen_index": 196,
+          "chosen_disagreement": 2.9004193957090076,
+          "chosen_mean_distance": 2.4280070799481828
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.647779682903428,
+          "chosen_index": 236,
+          "chosen_disagreement": 1.940745049871868,
+          "chosen_mean_distance": 2.8553200430428465
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 6.271606344303704,
+          "chosen_index": 20,
+          "chosen_disagreement": 3.99640728856262,
+          "chosen_mean_distance": 3.506149329097403
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.566302698167177,
+          "chosen_index": 209,
+          "chosen_disagreement": 5.309739639107312,
+          "chosen_mean_distance": 5.3887869977257
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.9315768228709596,
+          "chosen_index": 3,
+          "chosen_disagreement": 5.895554790969435,
+          "chosen_mean_distance": 6.479698575468567
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.271606344303704,
+          "chosen_index": 20,
+          "chosen_disagreement": 3.99640728856262,
+          "chosen_mean_distance": 3.506149329097403
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.271606344303704,
+          "chosen_index": 20,
+          "chosen_disagreement": 3.99640728856262,
+          "chosen_mean_distance": 3.506149329097403
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.614298796396206,
+          "chosen_index": 173,
+          "chosen_disagreement": 1.7554053319542917,
+          "chosen_mean_distance": 1.992498394555288
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.386733177583409,
+          "chosen_index": 53,
+          "chosen_disagreement": 4.683674462775981,
+          "chosen_mean_distance": 5.799862133726955
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 14.844690181995414,
+          "chosen_index": 94,
+          "chosen_disagreement": 4.458136420554849,
+          "chosen_mean_distance": 5.314980588960495
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 8.614298796396206,
+          "chosen_index": 173,
+          "chosen_disagreement": 1.7554053319542917,
+          "chosen_mean_distance": 1.992498394555288
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.614298796396206,
+          "chosen_index": 173,
+          "chosen_disagreement": 1.7554053319542917,
+          "chosen_mean_distance": 1.992498394555288
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 0.7915255101549684,
+          "chosen_index": 39,
+          "chosen_disagreement": 3.051137979086343,
+          "chosen_mean_distance": 2.608565933434214
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 8.275712470108527,
+          "chosen_index": 37,
+          "chosen_disagreement": 4.561329139449883,
+          "chosen_mean_distance": 5.008943082013233
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 0.8962126473073879,
+          "chosen_index": 69,
+          "chosen_disagreement": 4.132952464841593,
+          "chosen_mean_distance": 4.502974228277689
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 0.7915255101549684,
+          "chosen_index": 39,
+          "chosen_disagreement": 3.051137979086343,
+          "chosen_mean_distance": 2.608565933434214
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 0.7915255101549684,
+          "chosen_index": 39,
+          "chosen_disagreement": 3.051137979086343,
+          "chosen_mean_distance": 2.608565933434214
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.779786764301637,
+          "chosen_index": 37,
+          "chosen_disagreement": 1.6466744058203464,
+          "chosen_mean_distance": 1.7776750347485855
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.583251523990649,
+          "chosen_index": 106,
+          "chosen_disagreement": 5.041429101326623,
+          "chosen_mean_distance": 5.863313743273078
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 4.251040044796417,
+          "chosen_index": 238,
+          "chosen_disagreement": 4.751913521482805,
+          "chosen_mean_distance": 4.893934030163031
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.779786764301637,
+          "chosen_index": 37,
+          "chosen_disagreement": 1.6466744058203464,
+          "chosen_mean_distance": 1.7776750347485855
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 4.779786764301637,
+          "chosen_index": 37,
+          "chosen_disagreement": 1.6466744058203464,
+          "chosen_mean_distance": 1.7776750347485855
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 1.0824029971464666,
+          "chosen_index": 218,
+          "chosen_disagreement": 0.6417858812155911,
+          "chosen_mean_distance": 1.5125312896671588
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.283039968750294,
+          "chosen_index": 191,
+          "chosen_disagreement": 2.4592840406644365,
+          "chosen_mean_distance": 3.5942218323352897
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 4.406609755176212,
+          "chosen_index": 88,
+          "chosen_disagreement": 5.473619110898438,
+          "chosen_mean_distance": 4.938575726638675
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 1.0824029971464666,
+          "chosen_index": 218,
+          "chosen_disagreement": 0.6417858812155911,
+          "chosen_mean_distance": 1.5125312896671588
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 1.0824029971464666,
+          "chosen_index": 218,
+          "chosen_disagreement": 0.6417858812155911,
+          "chosen_mean_distance": 1.5125312896671588
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 15.447471288599125,
+          "chosen_index": 124,
+          "chosen_disagreement": 8.692684920181138,
+          "chosen_mean_distance": 9.446640945560068
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.49367338187341,
+          "chosen_index": 64,
+          "chosen_disagreement": 4.921652234075885,
+          "chosen_mean_distance": 6.0578022493323935
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.497016903457313,
+          "chosen_index": 219,
+          "chosen_disagreement": 2.3415837997904427,
+          "chosen_mean_distance": 2.080250115202855
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 9.497016903457313,
+          "chosen_index": 219,
+          "chosen_disagreement": 2.3415837997904427,
+          "chosen_mean_distance": 2.080250115202855
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.797666443098686,
+          "chosen_index": 11,
+          "chosen_disagreement": 1.9607844532692276,
+          "chosen_mean_distance": 2.453764029312955
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 9.384985618851237,
+          "chosen_index": 160,
+          "chosen_disagreement": 2.7827789237338405,
+          "chosen_mean_distance": 2.437867867339572
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.727946598810208,
+          "chosen_index": 65,
+          "chosen_disagreement": 5.3970140443946395,
+          "chosen_mean_distance": 6.160555024490009
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.716013297094086,
+          "chosen_index": 210,
+          "chosen_disagreement": 2.5901580727534768,
+          "chosen_mean_distance": 2.5903890178023903
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 9.384985618851237,
+          "chosen_index": 160,
+          "chosen_disagreement": 2.7827789237338405,
+          "chosen_mean_distance": 2.437867867339572
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.716013297094086,
+          "chosen_index": 210,
+          "chosen_disagreement": 2.5901580727534768,
+          "chosen_mean_distance": 2.5903890178023903
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 14.283510269023228,
+          "chosen_index": 72,
+          "chosen_disagreement": 6.447553442684325,
+          "chosen_mean_distance": 5.701380918335443
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 1.0324316780249185,
+          "chosen_index": 69,
+          "chosen_disagreement": 2.712140029215534,
+          "chosen_mean_distance": 2.4166342294382983
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 10.425222419429664,
+          "chosen_index": 229,
+          "chosen_disagreement": 6.769471770251972,
+          "chosen_mean_distance": 10.115724495201901
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 1.0324316780249185,
+          "chosen_index": 69,
+          "chosen_disagreement": 2.712140029215534,
+          "chosen_mean_distance": 2.4166342294382983
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 1.0324316780249185,
+          "chosen_index": 69,
+          "chosen_disagreement": 2.712140029215534,
+          "chosen_mean_distance": 2.4166342294382983
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.541933189237378,
+          "chosen_index": 96,
+          "chosen_disagreement": 3.2486511609648,
+          "chosen_mean_distance": 2.766679160522647
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.061324953042607,
+          "chosen_index": 66,
+          "chosen_disagreement": 6.26460142241207,
+          "chosen_mean_distance": 5.849061509976669
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 10.871439700533761,
+          "chosen_index": 224,
+          "chosen_disagreement": 1.7528570919142288,
+          "chosen_mean_distance": 2.4132870750157718
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.392140987835813,
+          "chosen_index": 234,
+          "chosen_disagreement": 1.5784699859461253,
+          "chosen_mean_distance": 2.219204491360132
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.392140987835813,
+          "chosen_index": 234,
+          "chosen_disagreement": 1.5784699859461253,
+          "chosen_mean_distance": 2.219204491360132
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.3645917688725575,
+          "chosen_index": 133,
+          "chosen_disagreement": 4.451596929342302,
+          "chosen_mean_distance": 5.224552779919015
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.443803388297985,
+          "chosen_index": 185,
+          "chosen_disagreement": 3.885275344388851,
+          "chosen_mean_distance": 4.664276787116232
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.005542784568734,
+          "chosen_index": 189,
+          "chosen_disagreement": 3.8700694958260007,
+          "chosen_mean_distance": 5.85664955251585
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.871235081133953,
+          "chosen_index": 37,
+          "chosen_disagreement": 2.0173632261421797,
+          "chosen_mean_distance": 2.8034709331307526
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.871235081133953,
+          "chosen_index": 37,
+          "chosen_disagreement": 2.0173632261421797,
+          "chosen_mean_distance": 2.8034709331307526
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.598054853946423,
+          "chosen_index": 235,
+          "chosen_disagreement": 1.9180347414657262,
+          "chosen_mean_distance": 3.0807335286441813
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.894556705187255,
+          "chosen_index": 4,
+          "chosen_disagreement": 2.0986081395168767,
+          "chosen_mean_distance": 2.8805314181535677
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.136693309651811,
+          "chosen_index": 185,
+          "chosen_disagreement": 3.3568861879733167,
+          "chosen_mean_distance": 3.4495793285211196
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.894556705187255,
+          "chosen_index": 4,
+          "chosen_disagreement": 2.0986081395168767,
+          "chosen_mean_distance": 2.8805314181535677
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.7092889726037614,
+          "chosen_index": 196,
+          "chosen_disagreement": 1.0906106126364972,
+          "chosen_mean_distance": 3.7635861658098704
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 1.1644201191034265,
+          "chosen_index": 159,
+          "chosen_disagreement": 2.315091342383376,
+          "chosen_mean_distance": 3.1039633441724424
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.573972013606119,
+          "chosen_index": 20,
+          "chosen_disagreement": 1.1807766517277853,
+          "chosen_mean_distance": 1.3549410147703451
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.233791019539053,
+          "chosen_index": 35,
+          "chosen_disagreement": 2.743488389249047,
+          "chosen_mean_distance": 2.6841549083101506
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.573972013606119,
+          "chosen_index": 20,
+          "chosen_disagreement": 1.1807766517277853,
+          "chosen_mean_distance": 1.3549410147703451
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.573972013606119,
+          "chosen_index": 20,
+          "chosen_disagreement": 1.1807766517277853,
+          "chosen_mean_distance": 1.3549410147703451
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 21.473681208816863,
+          "chosen_index": 103,
+          "chosen_disagreement": 7.293345272554144,
+          "chosen_mean_distance": 11.032643902708692
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 8.943276016273378,
+          "chosen_index": 222,
+          "chosen_disagreement": 3.603206978745453,
+          "chosen_mean_distance": 3.6682318014708506
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.735028292698687,
+          "chosen_index": 55,
+          "chosen_disagreement": 1.9282566556940486,
+          "chosen_mean_distance": 1.892022534643563
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.735028292698687,
+          "chosen_index": 55,
+          "chosen_disagreement": 1.9282566556940486,
+          "chosen_mean_distance": 1.892022534643563
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.735028292698687,
+          "chosen_index": 55,
+          "chosen_disagreement": 1.9282566556940486,
+          "chosen_mean_distance": 1.892022534643563
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.22536098680753,
+          "chosen_index": 248,
+          "chosen_disagreement": 3.2627317925757957,
+          "chosen_mean_distance": 4.291682368366641
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.70576974141709,
+          "chosen_index": 108,
+          "chosen_disagreement": 5.557483573785446,
+          "chosen_mean_distance": 5.323322856902358
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.867699985060609,
+          "chosen_index": 228,
+          "chosen_disagreement": 7.809749731718662,
+          "chosen_mean_distance": 7.938984699874642
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 8.22536098680753,
+          "chosen_index": 248,
+          "chosen_disagreement": 3.2627317925757957,
+          "chosen_mean_distance": 4.291682368366641
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.440319088185044,
+          "chosen_index": 247,
+          "chosen_disagreement": 1.6171367489327715,
+          "chosen_mean_distance": 5.311751105888994
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.599825216158657,
+          "chosen_index": 55,
+          "chosen_disagreement": 4.883969671965529,
+          "chosen_mean_distance": 4.874378242868812
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.969916395754403,
+          "chosen_index": 46,
+          "chosen_disagreement": 4.327170496283673,
+          "chosen_mean_distance": 4.487588507696675
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.594882349978453,
+          "chosen_index": 252,
+          "chosen_disagreement": 4.83480463967187,
+          "chosen_mean_distance": 4.942433408646164
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.535304802837497,
+          "chosen_index": 80,
+          "chosen_disagreement": 2.5936096026908078,
+          "chosen_mean_distance": 2.630004857857586
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.535304802837497,
+          "chosen_index": 80,
+          "chosen_disagreement": 2.5936096026908078,
+          "chosen_mean_distance": 2.630004857857586
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.307291636924671,
+          "chosen_index": 241,
+          "chosen_disagreement": 2.490924252710335,
+          "chosen_mean_distance": 1.960842964026967
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 4.7540341287042605,
+          "chosen_index": 178,
+          "chosen_disagreement": 2.7034299751297532,
+          "chosen_mean_distance": 3.6837924520860845
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 12.245955041250415,
+          "chosen_index": 203,
+          "chosen_disagreement": 3.6706751504723445,
+          "chosen_mean_distance": 3.2800296329871936
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.307291636924671,
+          "chosen_index": 241,
+          "chosen_disagreement": 2.490924252710335,
+          "chosen_mean_distance": 1.960842964026967
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.307291636924671,
+          "chosen_index": 241,
+          "chosen_disagreement": 2.490924252710335,
+          "chosen_mean_distance": 1.960842964026967
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 21.450552205529803,
+          "chosen_index": 35,
+          "chosen_disagreement": 7.922373206758757,
+          "chosen_mean_distance": 11.982199744226302
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.153132371751751,
+          "chosen_index": 111,
+          "chosen_disagreement": 3.7838505138919873,
+          "chosen_mean_distance": 3.296278988435498
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.911189473707926,
+          "chosen_index": 56,
+          "chosen_disagreement": 3.75639273239381,
+          "chosen_mean_distance": 3.6972821181704028
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 1.8973548535602942,
+          "chosen_index": 17,
+          "chosen_disagreement": 1.9996244837931503,
+          "chosen_mean_distance": 2.802446496189829
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 1.8973548535602942,
+          "chosen_index": 17,
+          "chosen_disagreement": 1.9996244837931503,
+          "chosen_mean_distance": 2.802446496189829
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 17.400217985423296,
+          "chosen_index": 38,
+          "chosen_disagreement": 6.814365191517473,
+          "chosen_mean_distance": 8.189797577838597
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.704302340687402,
+          "chosen_index": 52,
+          "chosen_disagreement": 3.4904455620159895,
+          "chosen_mean_distance": 5.135486235025739
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.695034098267761,
+          "chosen_index": 65,
+          "chosen_disagreement": 7.423199310328248,
+          "chosen_mean_distance": 8.699221696735737
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.536242734296367,
+          "chosen_index": 134,
+          "chosen_disagreement": 3.514767376578768,
+          "chosen_mean_distance": 3.3930927570588003
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.63557583143209,
+          "chosen_index": 28,
+          "chosen_disagreement": 2.0009010317233913,
+          "chosen_mean_distance": 4.802049622630308
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.016155147184447,
+          "chosen_index": 126,
+          "chosen_disagreement": 6.291579220217967,
+          "chosen_mean_distance": 8.361402199728149
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 11.559493028400805,
+          "chosen_index": 106,
+          "chosen_disagreement": 3.0151611317238545,
+          "chosen_mean_distance": 3.9184497479714566
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.282553520543647,
+          "chosen_index": 154,
+          "chosen_disagreement": 3.3556042853803767,
+          "chosen_mean_distance": 4.1239559533766
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.906928976299278,
+          "chosen_index": 1,
+          "chosen_disagreement": 1.5079993309254016,
+          "chosen_mean_distance": 1.661380278029263
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.812414761863722,
+          "chosen_index": 105,
+          "chosen_disagreement": 0.5132451866385735,
+          "chosen_mean_distance": 1.6848481760417426
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 6.906533866233132,
+          "chosen_index": 104,
+          "chosen_disagreement": 3.9683991442692563,
+          "chosen_mean_distance": 4.5351236802317905
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.935811239311362,
+          "chosen_index": 136,
+          "chosen_disagreement": 0.8678877150312574,
+          "chosen_mean_distance": 0.8725789045551636
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.703621729832225,
+          "chosen_index": 75,
+          "chosen_disagreement": 2.6082041289649758,
+          "chosen_mean_distance": 3.3363995279182883
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.935811239311362,
+          "chosen_index": 136,
+          "chosen_disagreement": 0.8678877150312574,
+          "chosen_mean_distance": 0.8725789045551636
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.935811239311362,
+          "chosen_index": 136,
+          "chosen_disagreement": 0.8678877150312574,
+          "chosen_mean_distance": 0.8725789045551636
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.499587568306636,
+          "chosen_index": 185,
+          "chosen_disagreement": 4.749906346497907,
+          "chosen_mean_distance": 3.8452750614112503
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 10.26818214966824,
+          "chosen_index": 214,
+          "chosen_disagreement": 7.752061323992197,
+          "chosen_mean_distance": 10.522772414407296
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.025816434113946,
+          "chosen_index": 168,
+          "chosen_disagreement": 3.242104318182969,
+          "chosen_mean_distance": 3.9758811337413427
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.784944513183395,
+          "chosen_index": 131,
+          "chosen_disagreement": 2.920036656210882,
+          "chosen_mean_distance": 3.057431894247666
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 4.784944513183395,
+          "chosen_index": 131,
+          "chosen_disagreement": 2.920036656210882,
+          "chosen_mean_distance": 3.057431894247666
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 16.73143364306817,
+          "chosen_index": 177,
+          "chosen_disagreement": 7.02167757269808,
+          "chosen_mean_distance": 7.7668137553950745
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 4.129038820971838,
+          "chosen_index": 176,
+          "chosen_disagreement": 6.457072042696199,
+          "chosen_mean_distance": 5.790100249477387
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.9058925143183227,
+          "chosen_index": 0,
+          "chosen_disagreement": 1.9203814500813587,
+          "chosen_mean_distance": 3.155348223749939
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.9058925143183227,
+          "chosen_index": 0,
+          "chosen_disagreement": 1.9203814500813587,
+          "chosen_mean_distance": 3.155348223749939
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.9058925143183227,
+          "chosen_index": 0,
+          "chosen_disagreement": 1.9203814500813587,
+          "chosen_mean_distance": 3.155348223749939
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 9.647196633947127,
+          "chosen_index": 17,
+          "chosen_disagreement": 4.758930131905079,
+          "chosen_mean_distance": 3.9485246659597197
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.3543798165028966,
+          "chosen_index": 173,
+          "chosen_disagreement": 6.201209844133253,
+          "chosen_mean_distance": 8.11890690597311
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.802932536910616,
+          "chosen_index": 130,
+          "chosen_disagreement": 5.089432678687648,
+          "chosen_mean_distance": 4.2283120940000885
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.035479815374829,
+          "chosen_index": 154,
+          "chosen_disagreement": 1.5622996433508947,
+          "chosen_mean_distance": 2.1406372175821167
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.035479815374829,
+          "chosen_index": 154,
+          "chosen_disagreement": 1.5622996433508947,
+          "chosen_mean_distance": 2.1406372175821167
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.603880254716374,
+          "chosen_index": 242,
+          "chosen_disagreement": 4.276527998158594,
+          "chosen_mean_distance": 4.973175809435076
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 13.631996757754129,
+          "chosen_index": 119,
+          "chosen_disagreement": 6.815327429857754,
+          "chosen_mean_distance": 9.431238409454949
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.8224217916516965,
+          "chosen_index": 155,
+          "chosen_disagreement": 4.967478197376831,
+          "chosen_mean_distance": 4.255404896613546
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.4033708796294766,
+          "chosen_index": 171,
+          "chosen_disagreement": 3.5937146977030787,
+          "chosen_mean_distance": 3.253203655210116
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.4033708796294766,
+          "chosen_index": 171,
+          "chosen_disagreement": 3.5937146977030787,
+          "chosen_mean_distance": 3.253203655210116
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.466585826146838,
+          "chosen_index": 176,
+          "chosen_disagreement": 5.057843851563502,
+          "chosen_mean_distance": 5.108915040382455
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.362926113790635,
+          "chosen_index": 77,
+          "chosen_disagreement": 4.142737024597788,
+          "chosen_mean_distance": 6.013964682000476
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.152286623204222,
+          "chosen_index": 67,
+          "chosen_disagreement": 5.329670362378067,
+          "chosen_mean_distance": 5.364256317902519
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.435876312892911,
+          "chosen_index": 247,
+          "chosen_disagreement": 2.5948795778916747,
+          "chosen_mean_distance": 2.6502831581438504
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.167092404838991,
+          "chosen_index": 164,
+          "chosen_disagreement": 1.3029309603016817,
+          "chosen_mean_distance": 3.710883196984208
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.943124145112645,
+          "chosen_index": 20,
+          "chosen_disagreement": 8.451470782700818,
+          "chosen_mean_distance": 8.958922996309617
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 11.677885699396763,
+          "chosen_index": 106,
+          "chosen_disagreement": 6.777597133907505,
+          "chosen_mean_distance": 7.444740068985997
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 10.62366962140868,
+          "chosen_index": 92,
+          "chosen_disagreement": 3.49988658203248,
+          "chosen_mean_distance": 3.414165809599061
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.813857623075638,
+          "chosen_index": 204,
+          "chosen_disagreement": 1.7844811093960125,
+          "chosen_mean_distance": 2.482084148765367
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.813857623075638,
+          "chosen_index": 204,
+          "chosen_disagreement": 1.7844811093960125,
+          "chosen_mean_distance": 2.482084148765367
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.493510191263115,
+          "chosen_index": 190,
+          "chosen_disagreement": 3.918761868846009,
+          "chosen_mean_distance": 3.4755382824680594
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.034001218219975,
+          "chosen_index": 73,
+          "chosen_disagreement": 5.8847842146487235,
+          "chosen_mean_distance": 7.18603826270252
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.786549853314423,
+          "chosen_index": 234,
+          "chosen_disagreement": 3.5360655657088476,
+          "chosen_mean_distance": 3.028692561794305
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.786549853314423,
+          "chosen_index": 234,
+          "chosen_disagreement": 3.5360655657088476,
+          "chosen_mean_distance": 3.028692561794305
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.195295413245565,
+          "chosen_index": 28,
+          "chosen_disagreement": 1.8227908126698533,
+          "chosen_mean_distance": 3.5670317811363663
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 11.499161359970074,
+          "chosen_index": 254,
+          "chosen_disagreement": 7.443547368098991,
+          "chosen_mean_distance": 6.627676063862098
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 10.975279471443306,
+          "chosen_index": 37,
+          "chosen_disagreement": 4.524213285024203,
+          "chosen_mean_distance": 5.60548693899639
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 13.137877790914732,
+          "chosen_index": 214,
+          "chosen_disagreement": 8.211627047837485,
+          "chosen_mean_distance": 9.898658939440065
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.772246460052644,
+          "chosen_index": 165,
+          "chosen_disagreement": 4.165661417679447,
+          "chosen_mean_distance": 4.080998811279581
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.7442434883120193,
+          "chosen_index": 175,
+          "chosen_disagreement": 1.4628649050906972,
+          "chosen_mean_distance": 4.192605593606557
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.616272233627143,
+          "chosen_index": 236,
+          "chosen_disagreement": 1.6833293430013054,
+          "chosen_mean_distance": 4.334579310271217
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 10.050550074008472,
+          "chosen_index": 12,
+          "chosen_disagreement": 3.7967750534430844,
+          "chosen_mean_distance": 5.159180994391799
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 13.11520860726256,
+          "chosen_index": 120,
+          "chosen_disagreement": 6.17567500259276,
+          "chosen_mean_distance": 8.380347377707665
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.745784602161809,
+          "chosen_index": 117,
+          "chosen_disagreement": 1.5620096333742601,
+          "chosen_mean_distance": 2.3312377040087373
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.745784602161809,
+          "chosen_index": 117,
+          "chosen_disagreement": 1.5620096333742601,
+          "chosen_mean_distance": 2.3312377040087373
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.896235114532235,
+          "chosen_index": 36,
+          "chosen_disagreement": 4.114692332723189,
+          "chosen_mean_distance": 5.326876166405998
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.409762590870538,
+          "chosen_index": 111,
+          "chosen_disagreement": 3.5085033703875586,
+          "chosen_mean_distance": 3.044103672820448
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.617285386097349,
+          "chosen_index": 193,
+          "chosen_disagreement": 4.376882706693015,
+          "chosen_mean_distance": 5.594134332431754
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.5207340508391978,
+          "chosen_index": 145,
+          "chosen_disagreement": 2.3220359344022854,
+          "chosen_mean_distance": 2.746282237215299
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.5207340508391978,
+          "chosen_index": 145,
+          "chosen_disagreement": 2.3220359344022854,
+          "chosen_mean_distance": 2.746282237215299
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 11.042581526491439,
+          "chosen_index": 137,
+          "chosen_disagreement": 4.786890979651719,
+          "chosen_mean_distance": 4.935959444163834
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.054238311939827,
+          "chosen_index": 167,
+          "chosen_disagreement": 3.2381183323080194,
+          "chosen_mean_distance": 4.854457527813352
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 10.572219777192354,
+          "chosen_index": 169,
+          "chosen_disagreement": 5.592750286622714,
+          "chosen_mean_distance": 7.861960179221608
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.2501478478077575,
+          "chosen_index": 26,
+          "chosen_disagreement": 2.9395849489642982,
+          "chosen_mean_distance": 2.8722366499977965
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.915200041784436,
+          "chosen_index": 61,
+          "chosen_disagreement": 1.4403247760750653,
+          "chosen_mean_distance": 2.9674701351152897
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.965294935873517,
+          "chosen_index": 129,
+          "chosen_disagreement": 5.741182114117662,
+          "chosen_mean_distance": 6.7699204620508295
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.2089458284910695,
+          "chosen_index": 36,
+          "chosen_disagreement": 4.213993270516528,
+          "chosen_mean_distance": 5.955187750817191
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.895111470627684,
+          "chosen_index": 81,
+          "chosen_disagreement": 8.528024051302257,
+          "chosen_mean_distance": 7.324190790399846
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.0568437322970805,
+          "chosen_index": 69,
+          "chosen_disagreement": 4.408301187010329,
+          "chosen_mean_distance": 4.470193225903142
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 1.909349749796933,
+          "chosen_index": 212,
+          "chosen_disagreement": 3.218866436537778,
+          "chosen_mean_distance": 5.264650406629701
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.066862231186194,
+          "chosen_index": 133,
+          "chosen_disagreement": 5.596031252384001,
+          "chosen_mean_distance": 4.97943473219761
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.895664775368619,
+          "chosen_index": 61,
+          "chosen_disagreement": 3.606794204658435,
+          "chosen_mean_distance": 6.365635196096059
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.321556561510021,
+          "chosen_index": 101,
+          "chosen_disagreement": 4.406642382919804,
+          "chosen_mean_distance": 3.9742769841787218
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.3055669376706955,
+          "chosen_index": 9,
+          "chosen_disagreement": 1.812039224209599,
+          "chosen_mean_distance": 3.595560578537016
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.3055669376706955,
+          "chosen_index": 9,
+          "chosen_disagreement": 1.812039224209599,
+          "chosen_mean_distance": 3.595560578537016
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.95775167486774,
+          "chosen_index": 30,
+          "chosen_disagreement": 6.613007992421629,
+          "chosen_mean_distance": 8.300496463246507
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 1.4229095880886027,
+          "chosen_index": 72,
+          "chosen_disagreement": 7.250372643597253,
+          "chosen_mean_distance": 7.249400513930219
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 11.602188128049024,
+          "chosen_index": 2,
+          "chosen_disagreement": 8.826767046557892,
+          "chosen_mean_distance": 7.715183571150647
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.872023593228498,
+          "chosen_index": 199,
+          "chosen_disagreement": 2.8788035817867748,
+          "chosen_mean_distance": 3.4234427756841708
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.872023593228498,
+          "chosen_index": 199,
+          "chosen_disagreement": 2.8788035817867748,
+          "chosen_mean_distance": 3.4234427756841708
+        }
+      }
+    },
+    {
+      "noop_success": true,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.21512547649808,
+          "chosen_index": 55,
+          "chosen_disagreement": 5.229902742825537,
+          "chosen_mean_distance": 6.934939790935463
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.075957004235122,
+          "chosen_index": 230,
+          "chosen_disagreement": 7.314099104726132,
+          "chosen_mean_distance": 9.54052310886265
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.881626198882929,
+          "chosen_index": 168,
+          "chosen_disagreement": 2.460464173438844,
+          "chosen_mean_distance": 4.046877761959761
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.0472464068708405,
+          "chosen_index": 78,
+          "chosen_disagreement": 2.575697066242952,
+          "chosen_mean_distance": 3.770498094964514
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.657961862030255,
+          "chosen_index": 114,
+          "chosen_disagreement": 0.8955931733358058,
+          "chosen_mean_distance": 4.29534388741158
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 18.517758099951394,
+          "chosen_index": 75,
+          "chosen_disagreement": 3.8415388721087553,
+          "chosen_mean_distance": 4.759030567031222
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 8.254706012859854,
+          "chosen_index": 94,
+          "chosen_disagreement": 4.075428112710167,
+          "chosen_mean_distance": 5.35326644631385
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.806835039767716,
+          "chosen_index": 226,
+          "chosen_disagreement": 5.943507405945289,
+          "chosen_mean_distance": 6.6963513089995645
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.042334169592824,
+          "chosen_index": 140,
+          "chosen_disagreement": 3.5960337313605337,
+          "chosen_mean_distance": 4.436848959805381
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.042334169592824,
+          "chosen_index": 140,
+          "chosen_disagreement": 3.5960337313605337,
+          "chosen_mean_distance": 4.436848959805381
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 18.708544300015284,
+          "chosen_index": 243,
+          "chosen_disagreement": 6.859909765325942,
+          "chosen_mean_distance": 8.50011902219749
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.873589506276892,
+          "chosen_index": 221,
+          "chosen_disagreement": 2.3651459064891904,
+          "chosen_mean_distance": 2.357442718124743
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.060666100263483,
+          "chosen_index": 32,
+          "chosen_disagreement": 5.31045230761825,
+          "chosen_mean_distance": 7.459799884093179
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.873589506276892,
+          "chosen_index": 221,
+          "chosen_disagreement": 2.3651459064891904,
+          "chosen_mean_distance": 2.357442718124743
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.873589506276892,
+          "chosen_index": 221,
+          "chosen_disagreement": 2.3651459064891904,
+          "chosen_mean_distance": 2.357442718124743
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 9.434246708191193,
+          "chosen_index": 193,
+          "chosen_disagreement": 5.248829731996127,
+          "chosen_mean_distance": 5.909605888360154
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 4.100419119601424,
+          "chosen_index": 130,
+          "chosen_disagreement": 2.784705074764235,
+          "chosen_mean_distance": 4.570101018253852
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 12.456917801378694,
+          "chosen_index": 168,
+          "chosen_disagreement": 6.41594923313818,
+          "chosen_mean_distance": 8.849207955720649
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.645811766155218,
+          "chosen_index": 247,
+          "chosen_disagreement": 3.1233992412137384,
+          "chosen_mean_distance": 3.4846841524454333
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 5.0193639740004095,
+          "chosen_index": 218,
+          "chosen_disagreement": 0.35162499075555453,
+          "chosen_mean_distance": 4.9628278000368296
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.120110313440179,
+          "chosen_index": 115,
+          "chosen_disagreement": 5.716852239117869,
+          "chosen_mean_distance": 4.872528090661267
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.2615886032591845,
+          "chosen_index": 85,
+          "chosen_disagreement": 7.075214149579545,
+          "chosen_mean_distance": 10.914813361896561
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.649463596065518,
+          "chosen_index": 62,
+          "chosen_disagreement": 3.361003593933065,
+          "chosen_mean_distance": 4.947247834426334
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.740569361250104,
+          "chosen_index": 195,
+          "chosen_disagreement": 3.254328932632065,
+          "chosen_mean_distance": 3.127232629191006
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.345361495208144,
+          "chosen_index": 116,
+          "chosen_disagreement": 1.8047495660528503,
+          "chosen_mean_distance": 3.5579666979340985
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.1791381976409845,
+          "chosen_index": 17,
+          "chosen_disagreement": 4.504256959685521,
+          "chosen_mean_distance": 5.193668050852641
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.951189380465456,
+          "chosen_index": 62,
+          "chosen_disagreement": 6.897426594364409,
+          "chosen_mean_distance": 6.904544785109195
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 12.049146163585098,
+          "chosen_index": 123,
+          "chosen_disagreement": 11.02009562679359,
+          "chosen_mean_distance": 10.45256236947818
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.9240228612379005,
+          "chosen_index": 60,
+          "chosen_disagreement": 1.4272262226325798,
+          "chosen_mean_distance": 1.7447766819742156
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.9240228612379005,
+          "chosen_index": 60,
+          "chosen_disagreement": 1.4272262226325798,
+          "chosen_mean_distance": 1.7447766819742156
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 14.893027270856768,
+          "chosen_index": 80,
+          "chosen_disagreement": 6.008358827722558,
+          "chosen_mean_distance": 8.091891148817995
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.274435277959537,
+          "chosen_index": 103,
+          "chosen_disagreement": 4.474236585358885,
+          "chosen_mean_distance": 3.900032349807177
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 6.513589003431227,
+          "chosen_index": 48,
+          "chosen_disagreement": 6.009019232281244,
+          "chosen_mean_distance": 5.535835729699094
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 9.353261722558504,
+          "chosen_index": 28,
+          "chosen_disagreement": 1.9121069557974846,
+          "chosen_mean_distance": 2.296422210824674
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 9.095252555703448,
+          "chosen_index": 58,
+          "chosen_disagreement": 0.9088419176291589,
+          "chosen_mean_distance": 2.581148084630106
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 9.017610416717835,
+          "chosen_index": 221,
+          "chosen_disagreement": 6.657492333924494,
+          "chosen_mean_distance": 6.550358760486586
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.183018109509016,
+          "chosen_index": 160,
+          "chosen_disagreement": 3.089842668665826,
+          "chosen_mean_distance": 4.219208740157133
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.768005959012386,
+          "chosen_index": 29,
+          "chosen_disagreement": 3.9926413164641965,
+          "chosen_mean_distance": 4.252900734021855
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.149334242342419,
+          "chosen_index": 166,
+          "chosen_disagreement": 2.6229327325786884,
+          "chosen_mean_distance": 3.133016672015686
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 9.741015161194511,
+          "chosen_index": 247,
+          "chosen_disagreement": 1.7397209263080122,
+          "chosen_mean_distance": 4.006796315525658
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.694339190733459,
+          "chosen_index": 131,
+          "chosen_disagreement": 3.688970016029204,
+          "chosen_mean_distance": 3.2884095224179757
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 12.686425258543467,
+          "chosen_index": 130,
+          "chosen_disagreement": 5.734435756241015,
+          "chosen_mean_distance": 4.880468024946471
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.228499509242424,
+          "chosen_index": 209,
+          "chosen_disagreement": 5.964138401007228,
+          "chosen_mean_distance": 5.612020354188851
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 1.3433722525311684,
+          "chosen_index": 255,
+          "chosen_disagreement": 2.4271924896155173,
+          "chosen_mean_distance": 2.3860015032441746
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.204136429967517,
+          "chosen_index": 96,
+          "chosen_disagreement": 0.9982069286752311,
+          "chosen_mean_distance": 3.1296558692372436
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 5.139578031723976,
+          "chosen_index": 198,
+          "chosen_disagreement": 2.313820672184622,
+          "chosen_mean_distance": 2.5737578240306163
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 2.6474958721803716,
+          "chosen_index": 226,
+          "chosen_disagreement": 5.478420390880727,
+          "chosen_mean_distance": 6.9078254015689735
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.277808501365909,
+          "chosen_index": 28,
+          "chosen_disagreement": 7.404955633304663,
+          "chosen_mean_distance": 6.56808060165773
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.139578031723976,
+          "chosen_index": 198,
+          "chosen_disagreement": 2.313820672184622,
+          "chosen_mean_distance": 2.5737578240306163
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.139578031723976,
+          "chosen_index": 198,
+          "chosen_disagreement": 2.313820672184622,
+          "chosen_mean_distance": 2.5737578240306163
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.612535884055447,
+          "chosen_index": 49,
+          "chosen_disagreement": 4.709835090641485,
+          "chosen_mean_distance": 6.125239812315236
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.734853182334779,
+          "chosen_index": 147,
+          "chosen_disagreement": 5.672777206796368,
+          "chosen_mean_distance": 5.9299380653193365
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.4445808309276305,
+          "chosen_index": 186,
+          "chosen_disagreement": 5.323905740566069,
+          "chosen_mean_distance": 4.580892470717986
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.390018693314585,
+          "chosen_index": 177,
+          "chosen_disagreement": 2.8596285826369314,
+          "chosen_mean_distance": 2.8331821562672292
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.489860835758758,
+          "chosen_index": 208,
+          "chosen_disagreement": 1.900733127516247,
+          "chosen_mean_distance": 3.022835022306096
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 18.08511215217253,
+          "chosen_index": 227,
+          "chosen_disagreement": 7.5437670713546305,
+          "chosen_mean_distance": 10.359656030674488
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 5.076119561583693,
+          "chosen_index": 57,
+          "chosen_disagreement": 3.3872098308085112,
+          "chosen_mean_distance": 4.465046470218257
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.979571168017162,
+          "chosen_index": 162,
+          "chosen_disagreement": 8.871881676602689,
+          "chosen_mean_distance": 10.380805604903825
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.8329517379647693,
+          "chosen_index": 34,
+          "chosen_disagreement": 1.7848170495381694,
+          "chosen_mean_distance": 2.2937734078291263
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.8329517379647693,
+          "chosen_index": 34,
+          "chosen_disagreement": 1.7848170495381694,
+          "chosen_mean_distance": 2.2937734078291263
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.327039620129424,
+          "chosen_index": 113,
+          "chosen_disagreement": 2.5247925804782447,
+          "chosen_mean_distance": 2.328292854251966
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 1.8601377961174759,
+          "chosen_index": 11,
+          "chosen_disagreement": 6.793335252522532,
+          "chosen_mean_distance": 5.782825201757959
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.58811486458729,
+          "chosen_index": 239,
+          "chosen_disagreement": 2.9790725204510515,
+          "chosen_mean_distance": 3.744853787372055
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.327039620129424,
+          "chosen_index": 113,
+          "chosen_disagreement": 2.5247925804782447,
+          "chosen_mean_distance": 2.328292854251966
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 10.151422849641808,
+          "chosen_index": 162,
+          "chosen_disagreement": 1.342764694525177,
+          "chosen_mean_distance": 3.366418688638744
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 1.7461700831686113,
+          "chosen_index": 234,
+          "chosen_disagreement": 4.919134840548893,
+          "chosen_mean_distance": 4.059719563588194
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 8.204009870390863,
+          "chosen_index": 172,
+          "chosen_disagreement": 4.385444219369045,
+          "chosen_mean_distance": 5.813090166057471
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.050888022026678,
+          "chosen_index": 82,
+          "chosen_disagreement": 3.468159014056235,
+          "chosen_mean_distance": 5.016224508006515
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.1463793792363575,
+          "chosen_index": 127,
+          "chosen_disagreement": 2.5834624781688693,
+          "chosen_mean_distance": 2.496698131314009
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 4.1463793792363575,
+          "chosen_index": 127,
+          "chosen_disagreement": 2.5834624781688693,
+          "chosen_mean_distance": 2.496698131314009
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.7358341162649165,
+          "chosen_index": 198,
+          "chosen_disagreement": 4.9679819568975025,
+          "chosen_mean_distance": 4.829809317579982
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 9.575674991632203,
+          "chosen_index": 8,
+          "chosen_disagreement": 3.022196334118809,
+          "chosen_mean_distance": 3.7958649332455288
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.055869476240409,
+          "chosen_index": 19,
+          "chosen_disagreement": 8.270780969898723,
+          "chosen_mean_distance": 9.11578513047476
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 9.575674991632203,
+          "chosen_index": 8,
+          "chosen_disagreement": 3.022196334118809,
+          "chosen_mean_distance": 3.7958649332455288
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.8475792376529916,
+          "chosen_index": 233,
+          "chosen_disagreement": 1.8371209464773186,
+          "chosen_mean_distance": 4.1106707505506686
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.657737592126043,
+          "chosen_index": 39,
+          "chosen_disagreement": 5.611429228700233,
+          "chosen_mean_distance": 7.372557824683692
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.8141197842839416,
+          "chosen_index": 231,
+          "chosen_disagreement": 5.623813812569629,
+          "chosen_mean_distance": 6.508548302957647
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.27938432753001,
+          "chosen_index": 91,
+          "chosen_disagreement": 6.668294105792241,
+          "chosen_mean_distance": 7.915688440352245
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 3.206862348280249,
+          "chosen_index": 117,
+          "chosen_disagreement": 2.584075621846191,
+          "chosen_mean_distance": 2.705084243465676
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 3.206862348280249,
+          "chosen_index": 117,
+          "chosen_disagreement": 2.584075621846191,
+          "chosen_mean_distance": 2.705084243465676
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.8148407886428632,
+          "chosen_index": 27,
+          "chosen_disagreement": 3.7922936239675518,
+          "chosen_mean_distance": 4.701180575975582
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 2.902106448828156,
+          "chosen_index": 121,
+          "chosen_disagreement": 9.547333495890642,
+          "chosen_mean_distance": 8.57964775613623
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.698707640128195,
+          "chosen_index": 143,
+          "chosen_disagreement": 8.988889287618978,
+          "chosen_mean_distance": 7.387296826573981
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 5.95943097744176,
+          "chosen_index": 191,
+          "chosen_disagreement": 0.892832858597785,
+          "chosen_mean_distance": 2.123132043919557
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 5.95943097744176,
+          "chosen_index": 191,
+          "chosen_disagreement": 0.892832858597785,
+          "chosen_mean_distance": 2.123132043919557
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 2.5312545378056015,
+          "chosen_index": 229,
+          "chosen_disagreement": 4.815489092324757,
+          "chosen_mean_distance": 6.774112448890047
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.276617019431967,
+          "chosen_index": 152,
+          "chosen_disagreement": 7.484120274741402,
+          "chosen_mean_distance": 6.142616852805696
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 7.013378742413106,
+          "chosen_index": 162,
+          "chosen_disagreement": 4.762073490671646,
+          "chosen_mean_distance": 6.874587634970566
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.480931355659192,
+          "chosen_index": 150,
+          "chosen_disagreement": 2.304258248878482,
+          "chosen_mean_distance": 2.2763830541040146
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.480931355659192,
+          "chosen_index": 150,
+          "chosen_disagreement": 2.304258248878482,
+          "chosen_mean_distance": 2.2763830541040146
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 9.453138277942319,
+          "chosen_index": 164,
+          "chosen_disagreement": 2.3449244613354865,
+          "chosen_mean_distance": 2.878603595060588
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.564249043226399,
+          "chosen_index": 94,
+          "chosen_disagreement": 3.8362683107043725,
+          "chosen_mean_distance": 3.820338133288056
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.629858488528043,
+          "chosen_index": 37,
+          "chosen_disagreement": 4.851752947841233,
+          "chosen_mean_distance": 6.233118606862553
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.909307745909448,
+          "chosen_index": 7,
+          "chosen_disagreement": 0.578185567545257,
+          "chosen_mean_distance": 2.293154527879412
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.909307745909448,
+          "chosen_index": 7,
+          "chosen_disagreement": 0.578185567545257,
+          "chosen_mean_distance": 2.293154527879412
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 7.0381532409571435,
+          "chosen_index": 139,
+          "chosen_disagreement": 3.073436747082561,
+          "chosen_mean_distance": 5.223125302587193
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.400369703484496,
+          "chosen_index": 196,
+          "chosen_disagreement": 7.497103922476347,
+          "chosen_mean_distance": 7.923796613956369
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.310736533917533,
+          "chosen_index": 142,
+          "chosen_disagreement": 8.397640748124665,
+          "chosen_mean_distance": 10.093309953944855
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.0149909318758294,
+          "chosen_index": 213,
+          "chosen_disagreement": 3.1525328649252002,
+          "chosen_mean_distance": 4.371496569318448
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.0149909318758294,
+          "chosen_index": 213,
+          "chosen_disagreement": 3.1525328649252002,
+          "chosen_mean_distance": 4.371496569318448
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 4.841076782253471,
+          "chosen_index": 12,
+          "chosen_disagreement": 7.106706338878141,
+          "chosen_mean_distance": 6.503510643816671
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 2.7123239398307732,
+          "chosen_index": 35,
+          "chosen_disagreement": 5.321634835756975,
+          "chosen_mean_distance": 8.69079780860087
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.143585642333342,
+          "chosen_index": 220,
+          "chosen_disagreement": 5.401349095653507,
+          "chosen_mean_distance": 6.715785426593389
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 2.8380621080566777,
+          "chosen_index": 156,
+          "chosen_disagreement": 1.2848671834235372,
+          "chosen_mean_distance": 3.3161721563622613
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 2.8380621080566777,
+          "chosen_index": 156,
+          "chosen_disagreement": 1.2848671834235372,
+          "chosen_mean_distance": 3.3161721563622613
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 12.670233572996784,
+          "chosen_index": 193,
+          "chosen_disagreement": 7.336230190518144,
+          "chosen_mean_distance": 9.737427470138039
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.311942684770095,
+          "chosen_index": 27,
+          "chosen_disagreement": 3.4170722114495584,
+          "chosen_mean_distance": 5.826601018667634
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.9162508695787293,
+          "chosen_index": 9,
+          "chosen_disagreement": 4.304411642625938,
+          "chosen_mean_distance": 5.179004346229871
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.472734967205266,
+          "chosen_index": 76,
+          "chosen_disagreement": 2.842195845753116,
+          "chosen_mean_distance": 2.827009111624989
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.35172043643628,
+          "chosen_index": 25,
+          "chosen_disagreement": 1.0596684595363093,
+          "chosen_mean_distance": 4.468604461803583
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 13.244447302984206,
+          "chosen_index": 11,
+          "chosen_disagreement": 5.140954175036931,
+          "chosen_mean_distance": 4.599364632620708
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.3829742064157,
+          "chosen_index": 74,
+          "chosen_disagreement": 4.165571546669177,
+          "chosen_mean_distance": 5.126057448447168
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 15.982794067902244,
+          "chosen_index": 43,
+          "chosen_disagreement": 5.732626245610117,
+          "chosen_mean_distance": 8.314193993036737
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 4.003897049256707,
+          "chosen_index": 123,
+          "chosen_disagreement": 1.818888198983721,
+          "chosen_mean_distance": 2.8150418839992173
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.830095398599261,
+          "chosen_index": 65,
+          "chosen_disagreement": 0.7812960964927325,
+          "chosen_mean_distance": 3.8402794859006733
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.884784834944181,
+          "chosen_index": 23,
+          "chosen_disagreement": 3.8932196118529747,
+          "chosen_mean_distance": 4.844823445235772
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.4193565910941945,
+          "chosen_index": 246,
+          "chosen_disagreement": 5.86485604970255,
+          "chosen_mean_distance": 6.31562053174443
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 5.740220334817793,
+          "chosen_index": 48,
+          "chosen_disagreement": 3.2080483568895075,
+          "chosen_mean_distance": 3.889319471492708
+        },
+        "ensemble_lambda0": {
+          "success": true,
+          "final_distance": 1.3092528023552172,
+          "chosen_index": 163,
+          "chosen_disagreement": 3.509875120589975,
+          "chosen_mean_distance": 3.1446517489898778
+        },
+        "ensemble_lambda1": {
+          "success": true,
+          "final_distance": 1.093982363186811,
+          "chosen_index": 74,
+          "chosen_disagreement": 1.5984267406329902,
+          "chosen_mean_distance": 4.2292285102460125
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 7.7084569582203315,
+          "chosen_index": 92,
+          "chosen_disagreement": 1.9574080809049645,
+          "chosen_mean_distance": 2.7331957849012984
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 6.489707731857214,
+          "chosen_index": 73,
+          "chosen_disagreement": 5.41098171366623,
+          "chosen_mean_distance": 4.47601924760365
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 3.556628233937302,
+          "chosen_index": 68,
+          "chosen_disagreement": 3.1371883311541593,
+          "chosen_mean_distance": 4.511757350786104
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 6.8820126683625205,
+          "chosen_index": 100,
+          "chosen_disagreement": 2.26552209019581,
+          "chosen_mean_distance": 2.1818772595910136
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 6.8820126683625205,
+          "chosen_index": 100,
+          "chosen_disagreement": 2.26552209019581,
+          "chosen_mean_distance": 2.1818772595910136
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.649395088344036,
+          "chosen_index": 232,
+          "chosen_disagreement": 4.854580459897689,
+          "chosen_mean_distance": 5.064904478372513
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 11.329899132258435,
+          "chosen_index": 57,
+          "chosen_disagreement": 6.467165224987064,
+          "chosen_mean_distance": 5.772767450978548
+        },
+        "member2": {
+          "success": true,
+          "final_distance": 2.105268554432177,
+          "chosen_index": 176,
+          "chosen_disagreement": 4.3036893129000635,
+          "chosen_mean_distance": 6.655216417508741
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.176023595228929,
+          "chosen_index": 24,
+          "chosen_disagreement": 1.899648245932527,
+          "chosen_mean_distance": 2.8064310293905437
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.176023595228929,
+          "chosen_index": 24,
+          "chosen_disagreement": 1.899648245932527,
+          "chosen_mean_distance": 2.8064310293905437
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 7.676818542774987,
+          "chosen_index": 212,
+          "chosen_disagreement": 3.233746757557623,
+          "chosen_mean_distance": 3.4294456503009023
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 7.188039172723045,
+          "chosen_index": 136,
+          "chosen_disagreement": 3.99343307451196,
+          "chosen_mean_distance": 5.538645054575395
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 9.88983316855302,
+          "chosen_index": 24,
+          "chosen_disagreement": 5.595716515801088,
+          "chosen_mean_distance": 6.908691222488482
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 7.676818542774987,
+          "chosen_index": 212,
+          "chosen_disagreement": 3.233746757557623,
+          "chosen_mean_distance": 3.4294456503009023
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 7.676818542774987,
+          "chosen_index": 212,
+          "chosen_disagreement": 3.233746757557623,
+          "chosen_mean_distance": 3.4294456503009023
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": false,
+          "final_distance": 8.484506126700131,
+          "chosen_index": 5,
+          "chosen_disagreement": 2.43741840697225,
+          "chosen_mean_distance": 3.7683098421369032
+        },
+        "member1": {
+          "success": false,
+          "final_distance": 5.426998254369265,
+          "chosen_index": 66,
+          "chosen_disagreement": 4.00914129802472,
+          "chosen_mean_distance": 4.366606511974136
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 4.947405342293772,
+          "chosen_index": 78,
+          "chosen_disagreement": 0.8120127440263469,
+          "chosen_mean_distance": 0.890468978020975
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 4.947405342293772,
+          "chosen_index": 78,
+          "chosen_disagreement": 0.8120127440263469,
+          "chosen_mean_distance": 0.890468978020975
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 4.947405342293772,
+          "chosen_index": 78,
+          "chosen_disagreement": 0.8120127440263469,
+          "chosen_mean_distance": 0.890468978020975
+        }
+      }
+    },
+    {
+      "noop_success": false,
+      "planners": {
+        "member0": {
+          "success": true,
+          "final_distance": 3.2205364890631984,
+          "chosen_index": 202,
+          "chosen_disagreement": 5.873381822350535,
+          "chosen_mean_distance": 5.0769888200903
+        },
+        "member1": {
+          "success": true,
+          "final_distance": 3.522462270931264,
+          "chosen_index": 19,
+          "chosen_disagreement": 5.398963255271355,
+          "chosen_mean_distance": 5.690884818652765
+        },
+        "member2": {
+          "success": false,
+          "final_distance": 8.304177896723838,
+          "chosen_index": 56,
+          "chosen_disagreement": 1.5811050391124846,
+          "chosen_mean_distance": 1.8799987931908977
+        },
+        "ensemble_lambda0": {
+          "success": false,
+          "final_distance": 8.304177896723838,
+          "chosen_index": 56,
+          "chosen_disagreement": 1.5811050391124846,
+          "chosen_mean_distance": 1.8799987931908977
+        },
+        "ensemble_lambda1": {
+          "success": false,
+          "final_distance": 8.304177896723838,
+          "chosen_index": 56,
+          "chosen_disagreement": 1.5811050391124846,
+          "chosen_mean_distance": 1.8799987931908977
+        }
+      }
+    }
+  ],
+  "bars": {
+    "planning": {
+      "rule": "ensemble (lam = 1.0) open-loop successes >= 2x random baseline (>= 20/128 given random = 10/128) AND >= 50% of oracle (>= 64/128 given oracle = 128/128) (S21.1 = S17 bar (ii))",
+      "ensemble_successes": 49,
+      "ensemble_rate": 0.3828125,
+      "random_successes": 10,
+      "oracle_successes": 128,
+      "pass_random": true,
+      "pass_oracle": false,
+      "pass": false
+    }
+  },
+  "eval_wall_seconds": 100.26743197441101
+}

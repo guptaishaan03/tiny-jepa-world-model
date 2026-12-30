@@ -3111,8 +3111,11 @@ from the base-31000 stream, 30 epochs / 960 optimiser
 steps, 237,824 parameters. **Member 0 is the existing
 v10 checkpoint itself**, reused unmodified
 (`artifacts/v10/model.pt`, sha256
-`e003b46c55dc9ff3c6904ecfd2870de66ec42e1e4a9929c420a66cc68903860`
-at the time of writing). **Members 1 and 2 are fresh
+`e003b46c55dc9ff3c6904ecfd2870de66ec42e1e4a9929c420a66cc68903860d`
+at the time of writing; the final character was dropped
+in transcription in the first committed version of this
+section and is corrected here — see the erratum in
+§21.2). **Members 1 and 2 are fresh
 trainings identical except the RNG seed** (1 and 2
 respectively), which changes weight initialisation and
 batch order only: the training clips are drawn from
@@ -3210,3 +3213,205 @@ one λ, one configuration: if something is broken, the
 bug gets fixed and named; λ does not get tuned against
 the exam, and the committee does not grow after the
 results are seen.
+
+### 21.2 Method, as run
+
+Implemented as pre-registered. Members 1 and 2 were
+trained by `src/train_v12.py` (`make train-v12-members`)
+— v10's loop with its constants imported from
+`src.train_v10` so they cannot drift, seeds 1 and 2 —
+in **356.0 s** and **311.6 s** (member 0's original v10
+run: 303.8 s). Final one-step training losses: member 0
+0.0350, member 1 0.0244, member 2 0.0260 — the two fresh
+members are ordinary v10-quality models, not ringers
+and not duds. Each member's position probe reads its
+note at R² 0.9998–0.9999 on the validation base. The
+committee planner and exam live in `src/ensemble.py` and
+`src/evaluate_v12.py` (`make evaluate-v12`, evaluation
+wall 90.0 s): per episode, each member rolls its own
+predictor through `src.planner`'s own rollout code and
+is decoded by its own probe; the solo, λ = 0 and λ = 1.0
+choices are all read off that single position stack, so
+the three planners differ *only* in their scoring rule.
+
+**Erratum (named, per house discipline).** The sha256
+printed in §21.1's first committed version dropped its
+final character in transcription. The checkpoint's true
+sha256 is
+`e003b46c55dc9ff3c6904ecfd2870de66ec42e1e4a9929c420a66cc68903860d`;
+§21.1 is corrected above, and the evaluation records
+the file's hash before and after the run — identical,
+and identical to the corrected value. The file was
+never modified; the typo was. (The evaluation was run
+twice — before and after the constant was fixed in the
+evaluator — and every number reproduced exactly.)
+
+**Harness check before believing any of it.** The
+evaluation reproduced the entire published record
+through the shared code: §17's baselines (random
+10/128, no-op 8/128, oracle 128/128), v8 19/128 and
+v8-steady 21/128, both §17 models' drift h8 to < 1e-9,
+§18's v8-steady MPC 65/128, §19's v10 in full (planning
+39/128, drift h8 0.8231807351112366, MPC 123/128), and
+§20's v11 (planning 38/128, drift h8
+0.766555905342102, MPC 125/128). Inside the committee
+exam, a second cross-check: member 0 planning solo
+through the new position-stack code scored 39/128 —
+the same count the §17 harness gives v10 — and the
+free-episode count from the new pass (8) matches the
+reproduction pass's no-op count. The v12 numbers below
+sit on a verified-identical exam.
+
+### 21.3 Results
+
+**Solo members (reference, no bars).**
+
+| planner | successes | mean final dist | failure mean dist |
+|---|---|---|---|
+| member 0 (= v10) | 39/128 | 8.33 px | 10.63 px |
+| member 1 (seed 1) | 32/128 | 6.62 px | 7.79 px |
+| member 2 (seed 2) | 29/128 | 7.20 px | 8.42 px |
+
+Three same-recipe models, three noticeably different
+planners: a 10-success spread from seed alone — the
+§15.5 warning about the thresholded count, measured
+again. (Member 1's endings are the *closest* of the
+three despite its middle count: more near-misses,
+fewer conversions.)
+
+**The committee.**
+
+| planner | successes | mean final dist | failure mean dist |
+|---|---|---|---|
+| **ensemble, λ = 1.0 (pre-registered)** | **49/128** | **5.36 px** | 6.93 px |
+| ensemble, λ = 0 (control) | 48/128 | 5.40 px | 6.85 px |
+| best solo member (v10) | 39/128 | 8.33 px | 10.63 px |
+| oracle | 128/128 | — | — |
+| random | 10/128 | — | — |
+
+**49/128 is the best open-loop planning score of the
+project** (v10 39, v11 38, v8-steady 21) — and the gain
+is real in the distances too, not just the count: the
+committee's episodes end a mean 5.36 px from the goal
+against v10's 8.33, and its failures land at 6.93 px
+against 10.63. The committee chooses a different
+sequence from member 0 on 116 of 128 episodes, gaining
+31 episodes v10 loses and losing 21 that v10 wins.
+
+But the decomposition is the honest part, and it is
+not kind to this section's hypothesis. **Plain
+ensembling — the λ = 0 control — already scores
+48/128.** Averaging three seeds' decoded landing spots
+is worth +9 over the best member. **The disagreement
+penalty adds +1** (49 vs 48): it changes the chosen
+candidate on 39 episodes, and those changes split 9
+episodes won that λ = 0 loses against 8 lost that
+λ = 0 wins — a coin flip, well inside the count's
+noise. The penalty is not broken: it mechanically does
+what it says, steering the committee to
+lower-disagreement choices (mean chosen disagreement
+2.01 px at λ = 1.0 vs 2.39 px at λ = 0). The signal it
+steers by simply does not point at success.
+
+**Diagnostic (no bar, as pre-registered).** For the
+λ = 1.0 planner's chosen sequences, the chosen
+candidate's disagreement averages **2.012 px in its
+successes and 2.003 px in its failures** — flat. Among
+the futures the committee actually picks, the members
+agree just as much on the ones that fail as on the
+ones that work. And the wound §21.1 aimed at is not
+healed: of the 8 episodes pure physics already solves,
+**the λ = 1.0 committee spoils 6** — worse than v10's
+5; λ = 0 spoils 5, member 1 alone spoils only 3,
+member 2 spoils 6. On the exact episodes where a
+shaky-future warning should have said "leave the tray
+alone," the committee's members apparently agreed with
+each other — confidently, jointly wrong.
+
+That is the finding inside the finding: **these
+members share their blind spots.** They were trained
+on bit-identical data and differ only in seed, so
+their disagreement measures *seed noise* — the jitter
+between three runs of the same education — not genuine
+uncertainty about the world. Where the shared
+education is wrong, all three are wrong together, in
+the same direction, with no spread for a penalty to
+read. A disagreement signal can only distrust futures
+the committee actually disagrees about.
+
+### 21.4 Verdict (per the pre-registered bar)
+
+- **Planning bar: FAIL.** Random half: **pass**
+  (49/128 = 4.9× the random baseline, bar ≥ 20/128).
+  Oracle half: **fail** (49/128 = 38.3% of the oracle,
+  bar ≥ 64/128). The bar requires both. The ensemble
+  is the closest any learned planner has come, and it
+  is still 15 successes short.
+
+The honest summary: **the committee works; the
+distrust does not — at least not between siblings.**
+Putting three models on the planner was worth more
+than the entire second scale quadrupling of §20
+(+10 net successes over the best member, endings ~3 px
+closer, for zero retraining of member 0 and ~11
+minutes of member training): averaging independent
+landing-spot guesses cancels the part of each model's
+error that is private to its seed. The pre-registered
+hypothesis on top of it — that cross-member
+*disagreement* marks the futures to avoid — is
+refuted in this regime by its own diagnostic: the
+signal is flat between wins and losses, the penalty's
+net contribution is +1 episode, and the free-episode
+spoiling it was built to fix got slightly worse, not
+better. What the penalty would need is members who can
+actually disagree about substance — trained on
+different data (bootstrap samples, different streams),
+not the same clips reshuffled — and that is a
+different committee and a different section's
+question, not a λ retune: λ stays where §21.1 put it.
+
+### 21.5 Caveats
+
+Single committee, single λ, single configuration — by
+pre-registration; nothing was tuned after the numbers
+were seen. The λ = 1.0 vs λ = 0 gap (one episode) is
+far inside the 128-episode count's noise (§15.5); the
+report's claim for the penalty is therefore "no
+measurable contribution," not "exactly zero," and the
+flat diagnostic — a difference of 0.009 px on a ~2 px
+signal — is the stronger evidence. The ensemble's
++10 over its best member is supported by both the
+count and the distance distribution (mean final
+distance 5.36 vs 8.33 px), which is why it is stated
+plainly while the penalty's +1 is not. Seed-only
+diversity was the pre-registered committee design;
+its consequence — correlated errors — is a property of
+that design, and a data-diverse committee is untested,
+not disproven. The committee costs 3× the solo
+planner's rollout compute at decision time (still
+trivial at this scale) and was not run under the MPC
+feedback contract, which §21.1 did not include; §18's
+steady-under-MPC 65/128 remains the feedback-contract
+reference, under a different contract, not comparable
+as a bar.
+
+Reproduce with `make all-v12` (trains members 1–2 in
+~668 s, evaluates in ~90 s; member 0 is the existing
+v10 checkpoint). Committed results:
+`results/v12_results.json` (config with member 0's
+sha256 before/after, harness reproduction checks
+against §17–§20, per-member solo scores, the λ = 1.0
+and λ = 0 ensemble exams, the disagreement diagnostic,
+free-episode counts, per-episode committee records,
+bar verdicts); checkpoints under `artifacts/v12/`;
+tests 112 passed (103 + 9 new: the pre-registered v12
+constants including λ = 1.0 and the v10-identical
+member configuration, the refusal to train member 0,
+disagreement as RMS spread around the centroid, the
+penalty term exactly λ × disagreement with λ = 0
+reducing to the committee mean, position-space-only
+combination proven with members of different embedding
+widths, member probes fitted on the train split only,
+member 0 loading the v10 checkpoint unmodified, and a
+tiny end-to-end member training run). v1–v11 results
+and checkpoints untouched.

@@ -428,6 +428,41 @@ pre-registration, the curve and the verdict: [REPORT.md](REPORT.md)
 §20. Committed results: `results/v11_results.json`
 (reproduce: `make all-v11`).
 
+## Results — v12: three cooks judge the toss (the committee)
+
+One cook imagining where the ball lands is a guess.
+v12 puts three cooks on it — the v10 model plus two
+fresh trainings of the identical recipe at different
+seeds — and lets a committee planner judge every
+candidate toss. The members' private notes can't be
+mixed (different shorthand), so each cook calls out a
+*landing spot*, and only the spots are combined: score
+= average distance to the target + a penalty (λ = 1.0,
+fixed in advance) for futures the three cooks *disagree*
+about. The question: does distrusting shaky futures
+plan better — and does it stop the planner spoiling
+the 8 episodes plain physics already solves?
+
+Straight answer: **the committee works; the distrust
+doesn't.** The committee scores **49/128** — the best
+open-loop planning of the project (v10: 39, v11: 38) —
+with endings much closer (mean 5.4 px vs v10's 8.3).
+But the λ = 0 control, which just averages the three
+landing spots with no distrust at all, scores 48: plain
+ensembling is worth +9, the disagreement penalty +1,
+a coin flip. Its own diagnostic is flat — chosen
+futures the committee *failed* on show the same
+agreement (2.00 px) as the ones it won (2.01 px) — and
+it spoils 6 of the 8 free episodes, worse than v10's
+5. The three cooks were raised on identical data, so
+they share their blind spots: where their education is
+wrong, all three are wrong together, and there is no
+disagreement for a penalty to read. The standing bar
+(≥64/128) still fails, unmoved. Full pre-registration,
+controls and verdict: [REPORT.md](REPORT.md)
+§21. Committed results: `results/v12_results.json`
+(reproduce: `make all-v12`).
+
 ## Quickstart
 
 ```bash

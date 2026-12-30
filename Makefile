@@ -1,4 +1,4 @@
-.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9 train-v10 evaluate-v10 all-v10 train-v11 evaluate-v11 all-v11
+.PHONY: install test train evaluate all train-v2 evaluate-v2 all-v2 evaluate-v3 train-v4 evaluate-v4 all-v4 xray sweep-v5 train-v6 evaluate-v6 all-v6 tidyup train-v8 evaluate-v8 all-v8 train-v9 evaluate-v9 all-v9 train-v10 evaluate-v10 all-v10 train-v11 evaluate-v11 all-v11 train-v12-members evaluate-v12 all-v12
 
 install:
 	pip install -r requirements.txt
@@ -156,3 +156,25 @@ evaluate-v11:
 	python -m src.evaluate_v11
 
 all-v11: train-v11 evaluate-v11
+
+# v12: the committee -- an ensemble planner that distrusts
+# shaky futures (S21.1). Member 0 IS the v10 checkpoint
+# (artifacts/v10/model.pt), reused unmodified; members 1
+# and 2 are v10's exact configuration at RNG seeds 1 and 2,
+# trained on bit-identical data. The planner combines the
+# members in POSITION space only (each member decoded by
+# its own ridge probe): score = mean distance + lambda x
+# cross-member disagreement, lambda = 1.0 pre-registered;
+# lambda = 0 is the committee-mean control. Evaluation
+# first reproduces S17-S20 through the shared harness,
+# then runs the 128-episode committee exam plus the
+# disagreement diagnostic. Writes results/v12_results.json;
+# checkpoints under artifacts/v12/member<k>/.
+train-v12-members:
+	python -m src.train_v12 --member 1
+	python -m src.train_v12 --member 2
+
+evaluate-v12:
+	python -m src.evaluate_v12
+
+all-v12: train-v12-members evaluate-v12
